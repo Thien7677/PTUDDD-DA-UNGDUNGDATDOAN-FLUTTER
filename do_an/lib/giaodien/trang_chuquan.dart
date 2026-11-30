@@ -294,6 +294,9 @@ class ThongTinQuan extends StatefulWidget {
 
 class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
   late final _luong = widget.kho.theoDoiQuanCuaToi(widget.hoso.manguoidung);
+  late final _luongDanhGia = widget.kho.theoDoiDanhGia(
+    quanid: widget.hoso.manguoidung,
+  );
   @override
   Widget build(BuildContext context) => StreamBuilder<QuanAn?>(
     stream: _luong,
@@ -362,6 +365,13 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
             ),
             icon: const Icon(Icons.edit_outlined),
             label: const Text('Chỉnh sửa thông tin quán'),
+          ),
+          const SizedBox(height: 24),
+          StreamBuilder<List<DanhGia>>(
+            stream: _luongDanhGia,
+            builder: (context, sDg) => DanhSachNhanXetQuan(
+              danhgia: sDg.data ?? const <DanhGia>[],
+            ),
           ),
         ],
       );

@@ -24,7 +24,9 @@ class KhoBanHangThu implements KhoBanHang {
   List<QuanAn> cacquan = [quanThu];
   List<MonAn> cacmon = [monThu];
   final List<DonHang> cacdon = [];
+  final List<DanhGia> cacdanhgia = [];
   final _don = StreamController<List<DonHang>>.broadcast();
+  final _danhgia = StreamController<List<DanhGia>>.broadcast();
   int solandat = 0;
   MonAn? mondaluu;
   String? quandaduyet;
@@ -40,6 +42,39 @@ class KhoBanHangThu implements KhoBanHang {
   Stream<List<DonHang>> theoDoiDon(HoSoNguoiDung hoso) async* {
     yield List.of(cacdon);
     yield* _don.stream;
+  }
+
+  @override
+  Stream<List<DanhGia>> theoDoiDanhGia({String? quanid}) async* {
+    List<DanhGia> loc(List<DanhGia> ds) =>
+        quanid == null ? List.of(ds) : ds.where((d) => d.quanid == quanid).toList();
+    yield loc(cacdanhgia);
+    yield* _danhgia.stream.map(loc);
+  }
+
+  @override
+  Future<void> guiDanhGia(
+    DonHang don,
+    HoSoNguoiDung hoso, {
+    required double sao,
+    required String nhanxet,
+  }) async {
+    if (cacdanhgia.any((g) => g.donid == don.id)) {
+      throw Exception('Đơn hàng này đã được đánh giá.');
+    }
+    cacdanhgia.insert(
+      0,
+      DanhGia(
+        donid: don.id,
+        quanid: don.quanid,
+        khachid: hoso.manguoidung,
+        tenkhach: hoso.hoten.isNotEmpty ? hoso.hoten : hoso.tendangnhap,
+        sao: sao,
+        nhanxet: nhanxet.trim(),
+        ngaytao: DateTime.now(),
+      ),
+    );
+    _danhgia.add(List.of(cacdanhgia));
   }
 
   @override
@@ -91,7 +126,30 @@ class KhoBanHangThu implements KhoBanHang {
     DonHang don,
     HoSoNguoiDung hoso,
     String trangthai,
-  ) async {}
+  ) async {
+    final i = cacdon.indexWhere((d) => d.id == don.id);
+    if (i >= 0) {
+      final cu = cacdon[i];
+      cacdon[i] = DonHang(
+        id: cu.id,
+        quanid: cu.quanid,
+        khachid: cu.khachid,
+        tenquan: cu.tenquan,
+        nguoinhan: cu.nguoinhan,
+        sodienthoai: cu.sodienthoai,
+        diachi: cu.diachi,
+        cacmon: cu.cacmon,
+        tienmon: cu.tienmon,
+        phigiaohang: cu.phigiaohang,
+        tongtien: cu.tongtien,
+        trangthai: trangthai,
+        trangthaithanhtoan: cu.trangthaithanhtoan,
+        ghichu: cu.ghichu,
+        ngaytao: cu.ngaytao,
+      );
+      _don.add(List.of(cacdon));
+    }
+  }
   @override
   Future<void> xacNhanThuTien(DonHang don, HoSoNguoiDung hoso) async {}
   @override
@@ -108,5 +166,8 @@ class KhoBanHangThu implements KhoBanHang {
     String sodienthoai,
     String diachi,
   ) async {}
-  Future<void> dong() => _don.close();
+  Future<void> dong() async {
+    await _don.close();
+    await _danhgia.close();
+  }
 }

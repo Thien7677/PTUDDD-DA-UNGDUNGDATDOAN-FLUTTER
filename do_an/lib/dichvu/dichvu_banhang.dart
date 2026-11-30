@@ -53,6 +53,59 @@ class DichVuBanHang implements KhoBanHang {
   }
 
   @override
+  Stream<List<DanhGia>> theoDoiDanhGia({String? quanid}) {
+    Query<Map<String, dynamic>> q = _db.collection('danhgia');
+    if (quanid != null) q = q.where('quanid', isEqualTo: quanid);
+    return q.snapshots().map(
+      (s) => s.docs.map((d) => DanhGia.tuDuLieu(d.id, d.data())).toList()
+        ..sort(
+          (a, b) => (b.ngaytao ?? DateTime(2000)).compareTo(
+            a.ngaytao ?? DateTime(2000),
+          ),
+        ),
+    );
+  }
+
+  @override
+  Future<void> guiDanhGia(
+    DonHang don,
+    HoSoNguoiDung hoso, {
+    required double sao,
+    required String nhanxet,
+  }) async {
+    final hopLe = const [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
+    if (!hopLe.contains(sao)) {
+      throw const LoiTaiKhoan('Chọn số sao từ 1 đến 5 (bước 0,5 sao).');
+    }
+    if (don.trangthai != 'dagiao') {
+      throw const LoiTaiKhoan('Chỉ đánh giá sau khi đơn đã được giao.');
+    }
+    final noidung = nhanxet.trim();
+    if (noidung.length > 500) {
+      throw const LoiTaiKhoan('Nhận xét tối đa 500 ký tự.');
+    }
+    final ten = hoso.hoten.trim().isNotEmpty
+        ? hoso.hoten.trim()
+        : (hoso.tendangnhap.trim().isNotEmpty
+              ? hoso.tendangnhap.trim()
+              : 'Khách hàng');
+    final ref = _db.collection('danhgia').doc(don.id);
+    final daco = await ref.get(const GetOptions(source: Source.server));
+    if (daco.exists) {
+      throw const LoiTaiKhoan('Đơn hàng này đã được đánh giá.');
+    }
+    await ref.set({
+      'donid': don.id,
+      'quanid': don.quanid,
+      'khachid': hoso.manguoidung,
+      'tenkhach': ten,
+      'sao': sao,
+      'nhanxet': noidung,
+      'ngaytao': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
   Stream<List<HoSoNguoiDung>> theoDoiNguoiDung() => _db
       .collection('nguoidung')
       .snapshots()

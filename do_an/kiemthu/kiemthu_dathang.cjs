@@ -77,6 +77,12 @@ async function chay(){
   await kt('Quán ghi nhận đã thu tiền COD',async()=>{dat(await capnhat(chu,{trangthaithanhtoan:'dathanhtoan'}));});
   await kt('Không đảo ngược đơn đã giao hoặc tiền đã thu',async()=>{cam(await capnhat(chu,{trangthai:'dangchuanbi'}));cam(await capnhat(chu,{trangthaithanhtoan:'chuathanhtoan'}));});
   await kt('Không sửa giá trị đơn sau khi đặt',async()=>{cam(await capnhat(chu,{tongtien:1}));});
+  const dgMau={donid:id,quanid:chu.uid,khachid:khach.uid,tenkhach:'Khách Demo',sao:4.5,nhanxet:'Ngon, giao nhanh.'};
+  await kt('Khách khác không được đánh giá hộ đơn hàng',async()=>{cam(await ghi(khac,[ghiMoi('danhgia/'+id,{...dgMau,khachid:khac.uid})]));});
+  await kt('Từ chối điểm sao ngoài thang 1..5 bước 0.5',async()=>{for(const s of [0,0.5,1.2,5.5]) cam(await ghi(khach,[ghiMoi('danhgia/'+id,{...dgMau,sao:s})]));});
+  await kt('Khách đánh giá đơn đã giao với mức nửa sao',async()=>{dat(await ghi(khach,[ghiMoi('danhgia/'+id,dgMau)]));});
+  await kt('Không đánh giá lại hoặc sửa đánh giá đơn đã đánh giá',async()=>{cam(await ghi(khach,[sua('danhgia/'+id,{sao:5})]));});
+  await kt('Chủ quán đọc được đánh giá về quán',async()=>{dat(await doc('danhgia/'+id,chu));});
   await kt('Admin duyệt hồ sơ mẫu thứ hai theo cặp',async()=>{dat(await ghi(admin,[sua('quanan/'+pizza.uid,{trangthai:'hoatdong'}),sua('nguoidung/'+pizza.uid,{trangthai:'hoatdong'})]));});
   await kt('Khách được xem ảnh của quán đã duyệt',async()=>{assert.equal((await fetch(pathanh,{headers:{Authorization:'Bearer '+khach.token}})).status,200);});
   await kt('Khách bị khóa không được đặt hoặc đọc đơn tiếp',async()=>{dat(await ghi(admin,[sua('nguoidung/'+khach.uid,{trangthai:'bikhoa'})]));cam(await them('khachbikhoa'));cam(await doc('donhang/'+id,khach));});

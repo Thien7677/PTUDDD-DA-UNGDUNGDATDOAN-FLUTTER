@@ -149,6 +149,26 @@ service cloud.firestore {
         );
       allow delete: if false;
     }
+    function danhgiamoi(donid) {
+      let d = request.resource.data;
+      return hoatdong() && hoso().loaitaikhoan == 'khachhang'
+        && d.keys().hasAll(['donid','quanid','khachid','tenkhach','sao','nhanxet','ngaytao'])
+        && d.keys().hasOnly(['donid','quanid','khachid','tenkhach','sao','nhanxet','ngaytao'])
+        && d.donid == donid && d.khachid == request.auth.uid
+        && chuoi(d.tenkhach, 1, 100)
+        && d.sao in [1, 1.0, 1.5, 2, 2.0, 2.5, 3, 3.0, 3.5, 4, 4.0, 4.5, 5, 5.0]
+        && d.nhanxet is string && d.nhanxet.size() <= 500
+        && d.ngaytao == request.time
+        && exists(/databases/$(csdl)/documents/donhang/$(donid))
+        && get(/databases/$(csdl)/documents/donhang/$(donid)).data.khachid == request.auth.uid
+        && get(/databases/$(csdl)/documents/donhang/$(donid)).data.trangthai == 'dagiao'
+        && d.quanid == get(/databases/$(csdl)/documents/donhang/$(donid)).data.quanid;
+    }
+    match /danhgia/{donid} {
+      allow read: if cohoso() && hoso().trangthai != 'bikhoa';
+      allow create: if danhgiamoi(donid);
+      allow update, delete: if false;
+    }
     match /{duongdan=**} { allow read, write: if false; }
   }
 }

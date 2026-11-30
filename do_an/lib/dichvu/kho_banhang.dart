@@ -6,7 +6,14 @@ abstract class KhoBanHang {
   Stream<QuanAn?> theoDoiQuanCuaToi(String uid);
   Stream<List<MonAn>> theoDoiMon(String quanid);
   Stream<List<DonHang>> theoDoiDon(HoSoNguoiDung hoso);
+  Stream<List<DanhGia>> theoDoiDanhGia({String? quanid});
   Stream<List<HoSoNguoiDung>> theoDoiNguoiDung();
+  Future<void> guiDanhGia(
+    DonHang don,
+    HoSoNguoiDung hoso, {
+    required double sao,
+    required String nhanxet,
+  });
   Future<void> luuMon(MonAn mon);
   Future<void> anMon(MonAn mon);
   Future<void> luuQuan(String uid, Map<String, dynamic> dulieu);
