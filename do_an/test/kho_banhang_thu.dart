@@ -3,6 +3,7 @@ import 'package:do_an/dichvu/kho_banhang.dart';
 import 'package:do_an/mohinh/ban_hang.dart';
 import 'package:do_an/mohinh/hoso_nguoidung.dart';
 import 'package:do_an/mohinh/anh_quan.dart';
+import 'package:do_an/mohinh/toado.dart';
 
 const quanThu = QuanAn(
   id: 'chuquan',
@@ -28,6 +29,7 @@ class KhoBanHangThu implements KhoBanHang {
   final _don = StreamController<List<DonHang>>.broadcast();
   final _quan = StreamController<QuanAn>.broadcast();
   int solandat = 0;
+  ToaDo? toadodagui;
   MonAn? mondaluu;
   String? quandaduyet;
   @override
@@ -58,10 +60,10 @@ class KhoBanHangThu implements KhoBanHang {
   Future<void> anMon(MonAn mon) async {}
   @override
   Future<void> luuQuan(
-    String uid,
-    Map<String, dynamic> dulieu, {
-    AnhQuan? anh,
-  }) async {
+      String uid,
+      Map<String, dynamic> dulieu, {
+        AnhQuan? anh,
+      }) async {
     final q = cacquan.first;
     final moi = QuanAn.tuDuLieu(q.id, {
       'tenquan': q.tenquan, 'diachi': q.diachi, 'sodienthoai': q.sodienthoai,
@@ -74,15 +76,17 @@ class KhoBanHangThu implements KhoBanHang {
   }
   @override
   Future<String> datHang(
-    HoSoNguoiDung hoso,
-    GioHang gio, {
-    required String maxacnhan,
-    required String nguoinhan,
-    required String sodienthoai,
-    required String diachi,
-    required String ghichu,
-  }) async {
+      HoSoNguoiDung hoso,
+      GioHang gio, {
+        required String maxacnhan,
+        required String nguoinhan,
+        required String sodienthoai,
+        required String diachi,
+        required String ghichu,
+        ToaDo? toado,
+      }) async {
     solandat++;
+    toadodagui = toado;
     cacdon.add(
       DonHang(
         id: 'donmoi',
@@ -99,6 +103,8 @@ class KhoBanHangThu implements KhoBanHang {
         trangthai: 'choxacnhan',
         trangthaithanhtoan: 'chuathanhtoan',
         ghichu: ghichu,
+        vido: toado?.vido,
+        kinhdo: toado?.kinhdo,
       ),
     );
     _don.add(List.of(cacdon));
@@ -107,10 +113,10 @@ class KhoBanHangThu implements KhoBanHang {
 
   @override
   Future<void> doiTrangThai(
-    DonHang don,
-    HoSoNguoiDung hoso,
-    String trangthai,
-  ) async {}
+      DonHang don,
+      HoSoNguoiDung hoso,
+      String trangthai,
+      ) async {}
   @override
   Future<void> xacNhanThuTien(DonHang don, HoSoNguoiDung hoso) async {}
   @override
@@ -122,10 +128,10 @@ class KhoBanHangThu implements KhoBanHang {
   Future<void> doiTrangThaiKhach(String uid, String trangthai) async {}
   @override
   Future<void> luuHoSo(
-    String uid,
-    String hoten,
-    String sodienthoai,
-    String diachi,
-  ) async {}
+      String uid,
+      String hoten,
+      String sodienthoai,
+      String diachi,
+      ) async {}
   Future<void> dong() async { await _don.close(); await _quan.close(); }
 }

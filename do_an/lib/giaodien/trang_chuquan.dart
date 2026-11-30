@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import '../dichvu/kiemtra_dulieu.dart';
 import '../dichvu/kho_banhang.dart';
 import '../mohinh/ban_hang.dart';
@@ -7,6 +8,11 @@ import 'thanhphan/ban_hang.dart';
 import 'thanhphan/chude.dart';
 import '../mohinh/anh_quan.dart';
 import 'thanhphan/chon_anh_banhang.dart';
+import 'thanhphan/bando.dart';
+import '../dichvu/dichvu_diachi.dart';
+import '../dichvu/dichvu_vitri.dart';
+import '../mohinh/toado.dart';
+import 'thanhphan/thongke_doanhthu.dart';
 
 class QuanLyThucDon extends StatefulWidget {
   const QuanLyThucDon({super.key, required this.kho, required this.uid});
@@ -298,6 +304,8 @@ class ThongTinQuan extends StatefulWidget {
 
 class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
   late final _luong = widget.kho.theoDoiQuanCuaToi(widget.hoso.manguoidung);
+  late final _luongDon = widget.kho.theoDoiDon(widget.hoso);
+
   @override
   Widget build(BuildContext context) => StreamBuilder<QuanAn?>(
     stream: _luong,
@@ -357,6 +365,7 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
               ],
             ),
           ),
+          BanDoXem(nhan: 'Vị trí quán trên bản đồ', toado: q.toado, chiduong: false),
           FilledButton.icon(
             onPressed: () => Navigator.push(
               context,
@@ -367,6 +376,8 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
             icon: const Icon(Icons.edit_outlined),
             label: const Text('Chỉnh sửa thông tin quán'),
           ),
+          const SizedBox(height: 24),
+          ThongKeDoanhThuQuan(luongDon: _luongDon),
         ],
       );
     },
@@ -374,9 +385,19 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
 }
 
 class SuaThongTinQuan extends StatefulWidget {
-  const SuaThongTinQuan({super.key, required this.kho, required this.quan});
+  const SuaThongTinQuan({
+    super.key,
+    required this.kho,
+    required this.quan,
+    this.vitri,
+    this.diachi,
+    this.tileProvider,
+  });
   final KhoBanHang kho;
   final QuanAn quan;
+  final DichVuViTri? vitri;
+  final DichVuDiaChi? diachi;
+  final TileProvider? tileProvider;
   @override
   State<SuaThongTinQuan> createState() => _TrangThaiSuaQuan();
 }
@@ -393,6 +414,28 @@ class _TrangThaiSuaQuan extends State<SuaThongTinQuan> {
     text: widget.quan.phigiaohang.toString(),
   );
   late bool _mo = widget.quan.dangmocua;
+  late ToaDo? _toado = widget.quan.toado;
+  String? _diachitudong;
+  Future<void> _chonTrenBanDo() async {
+    final kq = await Navigator.push<KetQuaChonDiem>(
+      context,
+      MaterialPageRoute<KetQuaChonDiem>(
+        builder: (_) => TrangChonDiem(
+          tieude: 'Chọn vị trí quán',
+          batdau: _toado,
+          vitri: widget.vitri,
+          diachi: widget.diachi,
+          tileProvider: widget.tileProvider,
+        ),
+      ),
+    );
+    if (kq == null || !mounted) return;
+    setState(() {
+      _toado = kq.toado;
+      _diachitudong = apDungDiaChiBanDo(context, kq, _diachi, _diachitudong);
+    });
+  }
+
   @override
   void dispose() {
     for (final d in [_ten, _diachi, _sdt, _mota, _phi]) {
@@ -437,6 +480,29 @@ class _TrangThaiSuaQuan extends State<SuaThongTinQuan> {
                     maxLength: 300,
                     decoration: const InputDecoration(
                       labelText: 'Địa chỉ quán',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _dangluu ? null : _chonTrenBanDo,
+                      icon: const Icon(Icons.map_outlined),
+                      label: Text(
+                        _toado == null
+                            ? 'Chọn vị trí quán trên bản đồ'
+                            : 'Đổi vị trí quán trên bản đồ',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _toado == null
+                        ? 'Quán chưa có vị trí trên bản đồ, khách sẽ không xem được chỉ đường.'
+                        : 'Đã chọn vị trí: ${_toado!.chuoi}',
+                    style: TextStyle(
+                      color: _toado == null ? MauSac.chuphu : MauSac.xanh,
+                      fontSize: 12,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -494,6 +560,7 @@ class _TrangThaiSuaQuan extends State<SuaThongTinQuan> {
                           'mota': _mota.text.trim(),
                           'phigiaohang': int.parse(_phi.text.trim()),
                           'dangmocua': _mo,
+                          ...?_toado?.dulieu,
                         }, anh: _anhMoi);
                         if (context.mounted) Navigator.pop(context);
                       } finally {

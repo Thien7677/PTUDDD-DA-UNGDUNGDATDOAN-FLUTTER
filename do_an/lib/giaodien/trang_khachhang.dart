@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import '../dichvu/kiemtra_dulieu.dart';
 import '../dichvu/kho_banhang.dart';
 import '../mohinh/ban_hang.dart';
 import '../mohinh/hoso_nguoidung.dart';
 import 'thanhphan/ban_hang.dart';
+import 'thanhphan/bando.dart';
+import '../dichvu/dichvu_diachi.dart';
+import '../dichvu/dichvu_vitri.dart';
+import '../mohinh/toado.dart';
 import 'thanhphan/chude.dart';
 import 'trang_donhang.dart';
 
@@ -145,14 +150,14 @@ class _TrangThaiKhamPha extends State<TrangKhamPha> {
           final hien = ds
               .where(
                 (q) =>
-                    q.tenquan.toLowerCase().contains(_tim) &&
-                    (_nhom == 'Tất cả' ||
-                        (_nhom == 'Pizza'
-                            ? q.anhmau == 'pizza'
-                            : _nhom == 'Gà rán'
-                            ? q.anhmau == 'ga'
-                            : !['pizza', 'ga'].contains(q.anhmau))),
-              )
+            q.tenquan.toLowerCase().contains(_tim) &&
+                (_nhom == 'Tất cả' ||
+                    (_nhom == 'Pizza'
+                        ? q.anhmau == 'pizza'
+                        : _nhom == 'Gà rán'
+                        ? q.anhmau == 'ga'
+                        : !['pizza', 'ga'].contains(q.anhmau))),
+          )
               .toList();
           if (hien.isEmpty) {
             return const TrangRong(
@@ -272,6 +277,8 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
             ),
             const SizedBox(height: 12),
             Text(quan.diachi, style: const TextStyle(color: MauSac.chuphu)),
+            const SizedBox(height: 12),
+            BanDoXem(nhan: 'Vị trí quán', toado: quan.toado),
             const SizedBox(height: 8),
             Text(
               'Phí giao hàng ${tienViet(quan.phigiaohang)} · Thanh toán COD',
@@ -301,8 +308,8 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
                 final hien = ds
                     .where(
                       (m) =>
-                          m.dangban && (_nhom == 'Tất cả' || m.nhom == _nhom),
-                    )
+                  m.dangban && (_nhom == 'Tất cả' || m.nhom == _nhom),
+                )
                     .toList();
                 return Column(
                   children: [
@@ -379,9 +386,9 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
             onPressed: widget.gio.rong
                 ? null
                 : () {
-                    widget.moGio();
-                    Navigator.pop(context);
-                  },
+              widget.moGio();
+              Navigator.pop(context);
+            },
             child: Text(
               'Xem giỏ hàng · ${widget.gio.tongsoluong} phần · ${tienViet(widget.gio.tienmon)}',
             ),
@@ -576,12 +583,18 @@ class TrangDatHang extends StatefulWidget {
     required this.gio,
     required this.ghichu,
     required this.onThanhCong,
+    this.vitri,
+    this.diachi,
+    this.tileProvider,
   });
   final KhoBanHang kho;
   final HoSoNguoiDung hoso;
   final GioHang gio;
   final String ghichu;
   final VoidCallback onThanhCong;
+  final DichVuViTri? vitri;
+  final DichVuDiaChi? diachi;
+  final TileProvider? tileProvider;
   @override
   State<TrangDatHang> createState() => _TrangThaiDatHang();
 }
@@ -592,6 +605,8 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
   late final _sdt = TextEditingController(text: widget.hoso.sodienthoai);
   late final _diachi = TextEditingController(text: widget.hoso.diachi);
   final _maxacnhan = DateTime.now().microsecondsSinceEpoch.toString();
+  ToaDo? _toado;
+  String? _diachitudong;
   bool _danggui = false;
   String? _loi;
   @override
@@ -600,6 +615,26 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
     _sdt.dispose();
     _diachi.dispose();
     super.dispose();
+  }
+
+  Future<void> _chonTrenBanDo() async {
+    final kq = await Navigator.push<KetQuaChonDiem>(
+      context,
+      MaterialPageRoute<KetQuaChonDiem>(
+        builder: (_) => TrangChonDiem(
+          batdau: _toado,
+          vitriquan: widget.gio.quan?.toado,
+          vitri: widget.vitri,
+          diachi: widget.diachi,
+          tileProvider: widget.tileProvider,
+        ),
+      ),
+    );
+    if (kq == null || !mounted) return;
+    setState(() {
+      _toado = kq.toado;
+      _diachitudong = apDungDiaChiBanDo(context, kq, _diachi, _diachitudong);
+    });
   }
 
   Future<void> _dat() async {
@@ -618,6 +653,7 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
         sodienthoai: _sdt.text,
         diachi: _diachi.text,
         ghichu: widget.ghichu,
+        toado: _toado,
       );
       if (!mounted) return;
       widget.gio.xoa();
@@ -696,6 +732,32 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
                           maxLines: 2,
                           decoration: const InputDecoration(
                             labelText: 'Địa chỉ nhận hàng',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: _danggui ? null : _chonTrenBanDo,
+                            icon: const Icon(Icons.map_outlined),
+                            label: Text(
+                              _toado == null
+                                  ? 'Chọn điểm giao trên bản đồ'
+                                  : 'Đổi điểm giao trên bản đồ',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _toado == null
+                                ? 'Chưa chọn điểm giao trên bản đồ (không bắt buộc).'
+                                : 'Đã chọn điểm giao: ${_toado!.chuoi}',
+                            style: TextStyle(
+                              color: _toado == null ? MauSac.chuphu : MauSac.xanh,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],

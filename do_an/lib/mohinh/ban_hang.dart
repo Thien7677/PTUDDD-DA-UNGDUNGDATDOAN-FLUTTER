@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'toado.dart';
 
 String tienViet(int so) =>
     '${so.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ';
@@ -16,6 +17,8 @@ class QuanAn {
     this.dangmocua = true,
     this.anhmau = 'pho',
     this.duongdananh = '',
+    this.vido,
+    this.kinhdo,
   });
   final String id,
       tenquan,
@@ -27,6 +30,9 @@ class QuanAn {
       duongdananh;
   final int phigiaohang;
   final bool dangmocua;
+  final double? vido, kinhdo;
+  ToaDo? get toado =>
+      ToaDo.hopLe(vido, kinhdo) ? ToaDo(vido!, kinhdo!) : null;
   factory QuanAn.tuDuLieu(String id, Map<String, dynamic> d) => QuanAn(
     id: id,
     tenquan: d['tenquan'] as String,
@@ -38,6 +44,8 @@ class QuanAn {
     dangmocua: d['dangmocua'] as bool? ?? true,
     anhmau: d['anhmau'] as String? ?? '',
     duongdananh: d['duongdananh'] as String? ?? '',
+    vido: (d['vido'] as num?)?.toDouble(),
+    kinhdo: (d['kinhdo'] as num?)?.toDouble(),
   );
 }
 
@@ -163,6 +171,8 @@ class DonHang {
     required this.trangthaithanhtoan,
     this.ghichu = '',
     this.ngaytao,
+    this.vido,
+    this.kinhdo,
   });
   final String id,
       quanid,
@@ -177,6 +187,9 @@ class DonHang {
   final List<Map<String, dynamic>> cacmon;
   final int tienmon, phigiaohang, tongtien;
   final DateTime? ngaytao;
+  final double? vido, kinhdo;
+  ToaDo? get toado =>
+      ToaDo.hopLe(vido, kinhdo) ? ToaDo(vido!, kinhdo!) : null;
   String get madon =>
       'NN-${id.substring(id.length > 6 ? id.length - 6 : 0).toUpperCase()}';
   String get nhantrangthai => tentrangthai[trangthai] ?? trangthai;
@@ -199,5 +212,7 @@ class DonHang {
     trangthaithanhtoan: d['trangthaithanhtoan'] as String,
     ghichu: d['ghichu'] as String? ?? '',
     ngaytao: (d['ngaytao'] as Timestamp?)?.toDate(),
+    vido: (d['vido'] as num?)?.toDouble(),
+    kinhdo: (d['kinhdo'] as num?)?.toDouble(),
   );
 }

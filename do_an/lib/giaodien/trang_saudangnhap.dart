@@ -5,6 +5,7 @@ import '../mohinh/ban_hang.dart';
 import '../mohinh/hoso_nguoidung.dart';
 import 'thanhphan/chude.dart';
 import 'thanhphan/ban_hang.dart';
+import 'thanhphan/thongbao_don.dart';
 import 'trang_chuquan.dart';
 import 'trang_donhang.dart';
 import 'trang_khachhang.dart';
@@ -47,56 +48,56 @@ class _TrangThaiSauDangNhap extends State<TrangSauDangNhap> {
         : ['Quán ăn', 'Khách hàng', 'Đơn hàng', 'Tài khoản'];
     final icon = khach
         ? [
-            Icons.home_outlined,
-            Icons.receipt_long_outlined,
-            Icons.shopping_bag_outlined,
-            Icons.person_outline,
-          ]
+      Icons.home_outlined,
+      Icons.receipt_long_outlined,
+      Icons.shopping_bag_outlined,
+      Icons.person_outline,
+    ]
         : chu
         ? [
-            Icons.receipt_long_outlined,
-            Icons.restaurant_menu,
-            Icons.storefront_outlined,
-            Icons.person_outline,
-          ]
+      Icons.receipt_long_outlined,
+      Icons.restaurant_menu,
+      Icons.storefront_outlined,
+      Icons.person_outline,
+    ]
         : [
-            Icons.storefront_outlined,
-            Icons.people_outline,
-            Icons.receipt_long_outlined,
-            Icons.person_outline,
-          ];
+      Icons.storefront_outlined,
+      Icons.people_outline,
+      Icons.receipt_long_outlined,
+      Icons.person_outline,
+    ];
     final trang = khach
         ? <Widget>[
-            TrangKhamPha(
-              kho: kho,
-              gio: _gio,
-              hoso: h,
-              moGio: () => _chon(2),
-              moHoSo: () => _chon(3),
-            ),
-            DanhSachDon(kho: kho, hoso: h),
-            TrangGioHang(
-              kho: kho,
-              gio: _gio,
-              hoso: h,
-              khampha: () => _chon(0),
-              xemDon: () => _chon(1),
-            ),
-            TrangTaiKhoan(kho: widget.taikhoan, banhang: kho, nhung: true),
-          ]
+      TrangKhamPha(
+        kho: kho,
+        gio: _gio,
+        hoso: h,
+        moGio: () => _chon(2),
+        moHoSo: () => _chon(3),
+      ),
+      DanhSachDon(kho: kho, hoso: h),
+      TrangGioHang(
+        kho: kho,
+        gio: _gio,
+        hoso: h,
+        khampha: () => _chon(0),
+        xemDon: () => _chon(1),
+      ),
+      TrangTaiKhoan(kho: widget.taikhoan, banhang: kho, nhung: true),
+    ]
         : chu
         ? <Widget>[
-            DanhSachDon(kho: kho, hoso: h, tieude: 'Đơn hàng của quán'),
-            QuanLyThucDon(kho: kho, uid: h.manguoidung),
-            ThongTinQuan(kho: kho, hoso: h),
-            TrangTaiKhoan(kho: widget.taikhoan, banhang: kho, nhung: true),
-          ]
+      DanhSachDon(kho: kho, hoso: h, tieude: 'Đơn hàng của quán'),
+      QuanLyThucDon(kho: kho, uid: h.manguoidung),
+      ThongTinQuan(kho: kho, hoso: h),
+      TrangTaiKhoan(kho: widget.taikhoan, banhang: kho, nhung: true),
+    ]
         : <Widget>[
-            QuanTriQuan(kho: kho),
-            QuanTriKhach(kho: kho, uid: h.manguoidung),
-            DanhSachDon(kho: kho, hoso: h, tieude: 'Tất cả đơn hàng'),
-            TrangTaiKhoan(kho: widget.taikhoan, banhang: kho, nhung: true),
-          ];
+      QuanTriQuan(kho: kho),
+      QuanTriKhach(kho: kho, uid: h.manguoidung),
+      DanhSachDon(kho: kho, hoso: h, tieude: 'Tất cả đơn hàng'),
+      TrangTaiKhoan(kho: widget.taikhoan, banhang: kho, nhung: true),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -111,27 +112,32 @@ class _TrangThaiSauDangNhap extends State<TrangSauDangNhap> {
           ],
         ),
       ),
-      body: Column(
-        children: [
-          if (chu && h.trangthai == 'choduyet')
-            Container(
-              width: double.infinity,
-              color: MauSac.camnhat,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: const Text(
-                'Chờ duyệt · Chuẩn bị thực đơn trong khi admin kiểm tra hồ sơ.',
-                style: TextStyle(color: MauSac.cam, fontSize: 12),
+      body: ThongBaoDonHang(
+        kho: kho,
+        hoso: h,
+        moDon: () => _chon(khach ? 1 : 0),
+        child: Column(
+          children: [
+            if (chu && h.trangthai == 'choduyet')
+              Container(
+                width: double.infinity,
+                color: MauSac.camnhat,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: const Text(
+                  'Chờ duyệt · Chuẩn bị thực đơn trong khi admin kiểm tra hồ sơ.',
+                  style: TextStyle(color: MauSac.cam, fontSize: 12),
+                ),
+              ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: IndexedStack(index: _tab, children: trang),
+                ),
               ),
             ),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: IndexedStack(index: _tab, children: trang),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
       bottomNavigationBar: AnimatedBuilder(
         animation: _gio,
@@ -145,10 +151,10 @@ class _TrangThaiSauDangNhap extends State<TrangSauDangNhap> {
               NavigationDestination(
                 icon: khach && i == 2
                     ? Badge(
-                        isLabelVisible: !_gio.rong,
-                        label: Text('${_gio.tongsoluong}'),
-                        child: Icon(icon[i]),
-                      )
+                  isLabelVisible: !_gio.rong,
+                  label: Text('${_gio.tongsoluong}'),
+                  child: Icon(icon[i]),
+                )
                     : Icon(icon[i]),
                 label: nhan[i],
               ),

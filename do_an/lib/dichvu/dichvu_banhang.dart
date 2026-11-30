@@ -6,6 +6,7 @@ import 'kho_banhang.dart';
 import 'kho_taikhoan.dart';
 import '../mohinh/anh_quan.dart';
 import 'dichvu_anh_firestore.dart';
+import '../mohinh/toado.dart';
 
 class DichVuBanHang implements KhoBanHang {
   FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -14,7 +15,7 @@ class DichVuBanHang implements KhoBanHang {
     Query<Map<String, dynamic>> q = _db.collection('quanan');
     if (!tatca) q = q.where('trangthai', isEqualTo: 'hoatdong');
     return q.snapshots().map(
-      (s) => s.docs.map((d) => QuanAn.tuDuLieu(d.id, d.data())).toList(),
+          (s) => s.docs.map((d) => QuanAn.tuDuLieu(d.id, d.data())).toList(),
     );
   }
 
@@ -32,9 +33,9 @@ class DichVuBanHang implements KhoBanHang {
       .snapshots()
       .map(
         (s) =>
-            s.docs.map((d) => MonAn.tuDuLieu(quanid, d.id, d.data())).toList()
-              ..sort((a, b) => a.tenmon.compareTo(b.tenmon)),
-      );
+    s.docs.map((d) => MonAn.tuDuLieu(quanid, d.id, d.data())).toList()
+      ..sort((a, b) => a.tenmon.compareTo(b.tenmon)),
+  );
   @override
   Stream<List<DonHang>> theoDoiDon(HoSoNguoiDung hoso) {
     Query<Map<String, dynamic>> q = _db.collection('donhang');
@@ -45,9 +46,9 @@ class DichVuBanHang implements KhoBanHang {
       q = q.where('khachid', isEqualTo: hoso.manguoidung);
     }
     return q.snapshots().map(
-      (s) => s.docs.map((d) => DonHang.tuDuLieu(d.id, d.data())).toList()
+          (s) => s.docs.map((d) => DonHang.tuDuLieu(d.id, d.data())).toList()
         ..sort(
-          (a, b) => (b.ngaytao ?? DateTime(2000)).compareTo(
+              (a, b) => (b.ngaytao ?? DateTime(2000)).compareTo(
             a.ngaytao ?? DateTime(2000),
           ),
         ),
@@ -60,8 +61,8 @@ class DichVuBanHang implements KhoBanHang {
       .snapshots()
       .map(
         (s) =>
-            s.docs.map((d) => HoSoNguoiDung.tuDuLieu(d.id, d.data())).toList(),
-      );
+        s.docs.map((d) => HoSoNguoiDung.tuDuLieu(d.id, d.data())).toList(),
+  );
   @override
   Future<void> luuMon(MonAn mon, {AnhQuan? anh}) async {
     final q = _db.collection('quanan').doc(mon.quanid).collection('monan');
@@ -86,10 +87,17 @@ class DichVuBanHang implements KhoBanHang {
       .update({'dangban': false, 'ngaycapnhat': FieldValue.serverTimestamp()});
   @override
   Future<void> luuQuan(
-    String uid,
-    Map<String, dynamic> dulieu, {
-    AnhQuan? anh,
-  }) async {
+      String uid,
+      Map<String, dynamic> dulieu, {
+        AnhQuan? anh,
+      }) async {
+    if ((dulieu.containsKey('vido') || dulieu.containsKey('kinhdo')) &&
+        !ToaDo.hopLe(
+          (dulieu['vido'] as num?)?.toDouble(),
+          (dulieu['kinhdo'] as num?)?.toDouble(),
+        )) {
+      throw const LoiTaiKhoan('Vị trí quán trên bản đồ không hợp lệ.');
+    }
     final ghinhom = _db.batch();
     final thongtin = Map<String, dynamic>.of(dulieu);
     if (anh != null) {
@@ -103,14 +111,15 @@ class DichVuBanHang implements KhoBanHang {
 
   @override
   Future<String> datHang(
-    HoSoNguoiDung hoso,
-    GioHang gio, {
-    required String maxacnhan,
-    required String nguoinhan,
-    required String sodienthoai,
-    required String diachi,
-    required String ghichu,
-  }) async {
+      HoSoNguoiDung hoso,
+      GioHang gio, {
+        required String maxacnhan,
+        required String nguoinhan,
+        required String sodienthoai,
+        required String diachi,
+        required String ghichu,
+        ToaDo? toado,
+      }) async {
     if (gio.rong || gio.quan == null) {
       throw const LoiTaiKhoan('Giỏ hàng đang trống.');
     }
@@ -118,6 +127,9 @@ class DichVuBanHang implements KhoBanHang {
         KiemTraDuLieu.sodienthoai(sodienthoai) != null ||
         KiemTraDuLieu.diachi(diachi) != null) {
       throw const LoiTaiKhoan('Kiểm tra thông tin người nhận.');
+    }
+    if (toado != null && !ToaDo.hopLe(toado.vido, toado.kinhdo)) {
+      throw const LoiTaiKhoan('Điểm giao hàng trên bản đồ không hợp lệ.');
     }
     // Giữ cùng ID khi bấm lại để tránh tạo hai đơn nếu phản hồi mạng bị mất.
     final ref = _db.collection('donhang').doc('${hoso.manguoidung}_$maxacnhan');
@@ -162,6 +174,7 @@ class DichVuBanHang implements KhoBanHang {
         'nguoinhan': nguoinhan.trim(),
         'sodienthoai': KiemTraDuLieu.chuanHoaSoDienThoai(sodienthoai),
         'diachi': diachi.trim(),
+        ...?toado?.dulieu,
         'ghichu': ghichu.trim(),
         'cacmon': dong.map((d) => d.dulieu).toList(),
         'mamon': dong.map((d) => d.mon.id).toList(),
@@ -181,10 +194,10 @@ class DichVuBanHang implements KhoBanHang {
 
   @override
   Future<void> doiTrangThai(
-    DonHang don,
-    HoSoNguoiDung hoso,
-    String trangthai,
-  ) => _db.collection('donhang').doc(don.id).update({
+      DonHang don,
+      HoSoNguoiDung hoso,
+      String trangthai,
+      ) => _db.collection('donhang').doc(don.id).update({
     'trangthai': trangthai,
     'capnhatboi': hoso.manguoidung,
     'ngaycapnhat': FieldValue.serverTimestamp(),
@@ -209,11 +222,11 @@ class DichVuBanHang implements KhoBanHang {
       _db.collection('nguoidung').doc(uid).update({'trangthai': trangthai});
   @override
   Future<void> luuHoSo(
-    String uid,
-    String hoten,
-    String sodienthoai,
-    String diachi,
-  ) => _db.collection('nguoidung').doc(uid).update({
+      String uid,
+      String hoten,
+      String sodienthoai,
+      String diachi,
+      ) => _db.collection('nguoidung').doc(uid).update({
     'hoten': hoten.trim(),
     'sodienthoai': KiemTraDuLieu.chuanHoaSoDienThoai(sodienthoai),
     'diachi': diachi.trim(),

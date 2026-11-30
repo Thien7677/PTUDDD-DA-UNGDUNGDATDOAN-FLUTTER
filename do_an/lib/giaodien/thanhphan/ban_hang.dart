@@ -27,11 +27,11 @@ void baoLoi(BuildContext context, Object loi) => ScaffoldMessenger.of(
 ).showSnackBar(SnackBar(content: Text(thongBaoLoi(loi))));
 
 Future<bool> xacNhan(
-  BuildContext context,
-  String tieude,
-  String noidung, {
-  String nut = 'Xác nhận',
-}) async =>
+    BuildContext context,
+    String tieude,
+    String noidung, {
+      String nut = 'Xác nhận',
+    }) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -46,7 +46,7 @@ Future<bool> xacNhan(
         ],
       ),
     ) ??
-    false;
+        false;
 
 class NutXuLy extends StatefulWidget {
   const NutXuLy({
@@ -76,31 +76,31 @@ class _TrangThaiNut extends State<NutXuLy> {
     onPressed: _danggui
         ? null
         : () async {
-            setState(() => _danggui = true);
-            try {
-              await widget.onNhan();
-            } catch (loi) {
-              if (context.mounted) baoLoi(context, loi);
-            } finally {
-              if (mounted) setState(() => _danggui = false);
-            }
-          },
+      setState(() => _danggui = true);
+      try {
+        await widget.onNhan();
+      } catch (loi) {
+        if (context.mounted) baoLoi(context, loi);
+      } finally {
+        if (mounted) setState(() => _danggui = false);
+      }
+    },
     child: _danggui
         ? const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
+      width: 20,
+      height: 20,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    )
         : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (widget.bieutuong != null) ...[
-                Icon(widget.bieutuong, size: 18),
-                const SizedBox(width: 8),
-              ],
-              Flexible(child: Text(widget.nhan, textAlign: TextAlign.center)),
-            ],
-          ),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.bieutuong != null) ...[
+          Icon(widget.bieutuong, size: 18),
+          const SizedBox(width: 8),
+        ],
+        Flexible(child: Text(widget.nhan, textAlign: TextAlign.center)),
+      ],
+    ),
   );
 }
 
@@ -120,7 +120,8 @@ class TheTrang extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(18),
     ),
-    child: child,
+    // Material trong suốt để ListTile/SwitchListTile bên trong vẽ được hiệu ứng chạm.
+    child: Material(type: MaterialType.transparency, child: child),
   );
 }
 
@@ -144,11 +145,11 @@ class NhanTrangThai extends StatelessWidget {
 
 class TrangRong extends StatelessWidget {
   const TrangRong(
-    this.tieude,
-    this.mota, {
-    super.key,
-    this.bieutuong = Icons.restaurant_outlined,
-  });
+      this.tieude,
+      this.mota, {
+        super.key,
+        this.bieutuong = Icons.restaurant_outlined,
+      });
   final String tieude, mota;
   final IconData bieutuong;
   @override
@@ -217,15 +218,15 @@ class AnhMon extends StatefulWidget {
   final double height;
   static const duongdanmau = {
     'pho':
-        'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=80',
     'pizza':
-        'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80',
     'com':
-        'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=80',
     'ga':
-        'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=80',
     'nuoc':
-        'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=80',
   };
   @override
   State<AnhMon> createState() => _TrangThaiAnh();
@@ -269,12 +270,12 @@ class _TrangThaiAnh extends State<AnhMon> {
   Widget _hinh(String? url) => url == null
       ? _trong()
       : Image.network(
-          url,
-          width: widget.width,
-          height: widget.height,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _trong(),
-        );
+    url,
+    width: widget.width,
+    height: widget.height,
+    fit: BoxFit.cover,
+    errorBuilder: (_, _, _) => _trong(),
+  );
   Widget _trong() => Container(
     width: widget.width,
     height: widget.height,
@@ -288,18 +289,18 @@ class _TrangThaiAnh extends State<AnhMon> {
     child: _anh == null
         ? _hinh(AnhMon.duongdanmau[widget.anhmau])
         : StreamBuilder<Uint8List?>(
-            stream: _anh,
-            builder: (_, s) => s.hasError || s.data == null
-                ? _trong()
-                : Image.memory(
-                    s.data!,
-                    width: widget.width,
-                    height: widget.height,
-                    fit: BoxFit.cover,
-                    cacheWidth: 960,
-                    errorBuilder: (_, _, _) => _trong(),
-                  ),
-          ),
+      stream: _anh,
+      builder: (_, s) => s.hasError || s.data == null
+          ? _trong()
+          : Image.memory(
+        s.data!,
+        width: widget.width,
+        height: widget.height,
+        fit: BoxFit.cover,
+        cacheWidth: 960,
+        errorBuilder: (_, _, _) => _trong(),
+      ),
+    ),
   );
 }
 

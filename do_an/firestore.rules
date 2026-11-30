@@ -9,6 +9,14 @@ service cloud.firestore {
     function laadmin() { return hoatdong() && hoso().loaitaikhoan == 'quantrivien'; }
     function lachuquan(uid) { return dungnguoi(uid) && cohoso() && hoso().loaitaikhoan == 'chuquan' && hoso().trangthai in ['choduyet', 'hoatdong']; }
     function chuoi(s, nho, lon) { return s is string && s.trim().size() >= nho && s.size() <= lon; }
+    // Tọa độ bản đồ là tùy chọn: không có thì hợp lệ; có thì phải đủ vido + kinhdo, là số, trong khoảng hợp lệ.
+    function toadohople(d) {
+      return !d.keys().hasAny(['vido','kinhdo'])
+        || (d.keys().hasAll(['vido','kinhdo'])
+          && d.vido is number && d.kinhdo is number
+          && d.vido >= -90 && d.vido <= 90
+          && d.kinhdo >= -180 && d.kinhdo <= 180);
+    }
     function dienthoai(s) { return s is string && s.matches('^(0[35789][0-9]{8}|[+]84[35789][0-9]{8})$'); }
     function khoa(s) { return s is string && s.matches('^[a-zA-Z0-9_-]{1,128}$'); }
     function anh(s) { return s in ['pho', 'pizza', 'com', 'ga', 'nuoc', '']; }
@@ -109,13 +117,14 @@ service cloud.firestore {
           && request.resource.data.trangthai in ['choduyet','hoatdong'] && anh(request.resource.data.anhmau)));
       allow update: if (
         lachuquan(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tenquan','diachi','sodienthoai','mota','phigiaohang','dangmocua','duongdananh'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tenquan','diachi','sodienthoai','mota','phigiaohang','dangmocua','duongdananh','vido','kinhdo'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['duongdananh'])
           || anhquan(uid, request.resource.data.duongdananh))
         && chuoi(request.resource.data.tenquan, 2, 120) && chuoi(request.resource.data.diachi, 8, 300)
         && dienthoai(request.resource.data.sodienthoai) && chuoi(request.resource.data.mota, 0, 500)
         && request.resource.data.get('phigiaohang',15000) is int && request.resource.data.get('phigiaohang',15000) >= 0 && request.resource.data.get('phigiaohang',15000) <= 200000
         && request.resource.data.get('dangmocua',true) is bool
+        && toadohople(request.resource.data)
       ) || (
         laadmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trangthai'])
         && request.resource.data.trangthai in ['choduyet','hoatdong','bikhoa']
@@ -149,7 +158,9 @@ service cloud.firestore {
       let d = request.resource.data;
       let q = get(/databases/$(csdl)/documents/quanan/$(d.quanid)).data;
       return hoatdong() && hoso().loaitaikhoan == 'khachhang'
-        && d.keys().hasOnly(['quanid','khachid','tenquan','nguoinhan','sodienthoai','diachi','ghichu','cacmon','mamon','tienmon','phigiaohang','tongtien','trangthai','thanhtoan','trangthaithanhtoan','ngaytao','ngaycapnhat','capnhatboi']) && d.keys().size() == 18
+        && d.keys().hasAll(['quanid','khachid','tenquan','nguoinhan','sodienthoai','diachi','ghichu','cacmon','mamon','tienmon','phigiaohang','tongtien','trangthai','thanhtoan','trangthaithanhtoan','ngaytao','ngaycapnhat','capnhatboi'])
+        && d.keys().hasOnly(['quanid','khachid','tenquan','nguoinhan','sodienthoai','diachi','ghichu','cacmon','mamon','tienmon','phigiaohang','tongtien','trangthai','thanhtoan','trangthaithanhtoan','ngaytao','ngaycapnhat','capnhatboi','vido','kinhdo'])
+        && toadohople(d)
         && d.khachid == request.auth.uid && khoa(d.quanid) && q.chuquanid == d.quanid && q.trangthai == 'hoatdong' && q.get('dangmocua',true) == true
         && d.tenquan == q.tenquan && chuoi(d.nguoinhan,2,100) && dienthoai(d.sodienthoai) && chuoi(d.diachi,8,300) && chuoi(d.ghichu,0,300)
         && d.cacmon is list && d.cacmon.size() >= 1 && d.cacmon.size() <= 4
