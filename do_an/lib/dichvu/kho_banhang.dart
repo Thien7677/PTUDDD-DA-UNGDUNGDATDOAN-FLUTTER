@@ -8,7 +8,7 @@ abstract class KhoBanHang {
   Stream<QuanAn?> theoDoiQuanCuaToi(String uid);
   Stream<List<MonAn>> theoDoiMon(String quanid);
   Stream<List<DonHang>> theoDoiDon(HoSoNguoiDung hoso);
-  Stream<List<DanhGia>> theoDoiDanhGia({String? quanid});
+  Stream<List<DanhGia>> theoDoiDanhGia({String? quanid, String? donid});
   Stream<List<HoSoNguoiDung>> theoDoiNguoiDung();
   Future<void> guiDanhGia(
     DonHang don,

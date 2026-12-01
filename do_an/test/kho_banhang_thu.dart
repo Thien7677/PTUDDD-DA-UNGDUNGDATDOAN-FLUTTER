@@ -53,10 +53,14 @@ class KhoBanHangThu implements KhoBanHang {
   }
 
   @override
-  Stream<List<DanhGia>> theoDoiDanhGia({String? quanid}) async* {
-    List<DanhGia> loc(List<DanhGia> ds) => quanid == null
-        ? List.of(ds)
-        : ds.where((d) => d.quanid == quanid).toList();
+  Stream<List<DanhGia>> theoDoiDanhGia({String? quanid, String? donid}) async* {
+    List<DanhGia> loc(List<DanhGia> ds) => ds
+        .where(
+          (d) =>
+              (quanid == null || d.quanid == quanid) &&
+              (donid == null || d.donid == donid),
+        )
+        .toList();
     yield loc(cacdanhgia);
     yield* _danhgia.stream.map(loc);
   }

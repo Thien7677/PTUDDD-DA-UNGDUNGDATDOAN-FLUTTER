@@ -1,21 +1,21 @@
 Hướng dẫn nhóm chạy No Nê với Firebase chung
 
-Bản Flutter/Firebase hiện tại nằm trong thư mục do_an/ của repository, trên nhánh feature/no-ne-firebase-demo. Bản trong project/ là phần triển khai trước đó để nhóm đối chiếu. Dự án Firebase dùng chung là no-ne-food.
+Bản Flutter/Firebase hiện tại nằm trong thư mục do_an/ của repository, trên nhánh integration/kiemtra-nhom-20261201. Bản trong project/ là phần triển khai trước đó để nhóm đối chiếu. Dự án Firebase dùng chung là no-ne-food.
 
 1. Lấy bản mới
 
 Máy chưa có repository:
 
-git clone --branch feature/no-ne-firebase-demo https://github.com/Thien7677/PTUDDD-DA-UNGDUNGDATDOAN-FLUTTER.git
+git clone --branch integration/kiemtra-nhom-20261201 https://github.com/Thien7677/PTUDDD-DA-UNGDUNGDATDOAN-FLUTTER.git
 cd PTUDDD-DA-UNGDUNGDATDOAN-FLUTTER\do_an
 
 Máy đã có repository: lưu hoặc commit phần đang làm trước khi đổi nhánh, rồi chạy từ thư mục gốc repository:
 
 git fetch origin
-git switch --track origin/feature/no-ne-firebase-demo
+git switch --track origin/integration/kiemtra-nhom-20261201
 cd do_an
 
-Nếu đã có nhánh này ở máy, dùng git switch feature/no-ne-firebase-demo rồi git pull --ff-only.
+Nếu đã có nhánh này ở máy, dùng git switch integration/kiemtra-nhom-20261201 rồi git pull --ff-only.
 
 2. Chạy ứng dụng
 
@@ -64,7 +64,7 @@ Việc sửa dữ liệu/Rules trong Console ảnh hưởng Firebase chung của
 
 - Ảnh của 2 quán và 8 món mẫu đã được lưu trong Firestore. Chủ quán chọn ảnh từ thiết bị để thay ảnh quán/món; ảnh được nén JPEG tối đa 200 KB, không cần bật Storage hoặc liên kết thanh toán.
 - Android đã được đăng ký Firebase với package com.example.do_an. Lấy cấu hình nhóm mới, chọn thiết bị Android và xem HUONG_DAN_ANDROID_VA_ANH.txt để chạy hoặc tạo APK.
-- Bản đồ thật, định vị và đánh giá sau đơn hàng là phần tiếp theo. Bản này dùng địa chỉ nhập văn bản.
+- Đã có bản đồ, tìm địa chỉ, chọn điểm giao và đánh giá sau đơn đã giao. Rules đã gộp và triển khai, ảnh thật và đánh giá dùng chung Firebase. Xem LOI_VA_BO_SUNG_DANH_GIA.txt về trạng thái tải/lỗi và điều kiện gửi.
 
 7. Làm tiếp bằng nhánh riêng
 

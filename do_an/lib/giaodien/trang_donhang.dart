@@ -3,6 +3,7 @@ import '../dichvu/kho_banhang.dart';
 import '../mohinh/ban_hang.dart';
 import '../mohinh/hoso_nguoidung.dart';
 import 'thanhphan/ban_hang.dart';
+import 'thanhphan/dulieu_danhgia.dart';
 import 'thanhphan/chude.dart';
 import 'thanhphan/bando.dart';
 import 'thanhphan/congtac_nhandon.dart';
@@ -197,7 +198,6 @@ class ChiTietDon extends StatefulWidget {
 
 class _TrangThaiChiTietDon extends State<ChiTietDon> {
   late final _luong = widget.kho.theoDoiDon(widget.hoso);
-  late final _luongDanhGia = widget.kho.theoDoiDanhGia();
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -205,9 +205,10 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620),
-        child: StreamBuilder<List<DanhGia>>(
-          stream: _luongDanhGia,
-          builder: (context, sDg) => DuLieuTrucTiep<List<DonHang>>(
+        child: DuLieuDanhGia(
+          kho: widget.kho,
+          donid: widget.donid,
+          builder: (context, sDg, thulai) => DuLieuTrucTiep<List<DonHang>>(
             stream: _luong,
             builder: (ds) {
               final tim = ds.where((d) => d.id == widget.donid);
@@ -335,7 +336,9 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
                     ),
                   ),
                   if (d.trangthai == 'dagiao') ...[
-                    if (dg != null)
+                    if (!daTaiDanhGia(sDg))
+                      ThongBaoTaiDanhGia(trangthai: sDg, thulai: thulai)
+                    else if (dg != null)
                       TheTrang(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,7 +450,9 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
                             widget.hoso,
                             'dagiao',
                           );
-                          if (context.mounted && dg == null) {
+                          if (context.mounted &&
+                              daTaiDanhGia(sDg) &&
+                              dg == null) {
                             await moHopDanhGia(
                               context,
                               kho: widget.kho,

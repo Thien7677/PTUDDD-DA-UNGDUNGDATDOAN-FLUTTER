@@ -4,7 +4,7 @@ Nhóm dùng **Flutter/Dart, Firebase Authentication và Cloud Firestore**, thanh
 
 ## Bản chạy Firebase mới
 
-Mã tổng hợp nằm trong **[do_an/](do_an/)**, trên nhánh `integration/kiemtra-nhom-20261201`, gồm bản đồ/doanh thu của Vinh và đánh giá/nhận xét của Thiện. Xem **[kết quả kiểm tra từng phần](tai_lieu/KET_QUA_KIEM_TRA_NHOM_20261201.txt)** trước khi thử Firebase thật; Rules hiện hành của nhóm còn thiếu phần đánh giá.
+Mã tổng hợp nằm trong **[do_an/](do_an/)**, trên nhánh `integration/kiemtra-nhom-20261201`, gồm bản đồ/doanh thu của Vinh và đánh giá/nhận xét của Thiện. Xem **[kết quả kiểm tra từng phần](tai_lieu/KET_QUA_KIEM_TRA_NHOM_20261201.txt)**. Ba lỗi quyền và giao diện đánh giá đã được sửa; [chi tiết bản sửa](tai_lieu/LOI_VA_BO_SUNG_DANH_GIA.txt).
 
 - **[Hướng dẫn lấy mã và chạy chung Firebase](tai_lieu/HUONG_DAN_NHOM.txt)**
 - **[Tài khoản và mật khẩu demo](tai_lieu/TAI_KHOAN_DEMO.txt)**
@@ -28,7 +28,7 @@ Chạy Android bằng Android Studio: mở toàn bộ thư mục `do_an` chứa 
 - Chủ quán bật/tạm dừng nhận đơn mới, tiếp tục xử lý đơn cũ, xác nhận giao và thu COD riêng, quản lý món/thông tin/ảnh quán.
 - Admin duyệt/khóa quán, quản lý trạng thái khách và xem đơn.
 - Dữ liệu thật dùng chung trên Firebase `no-ne-food`. Ảnh thật của 2 quán và 8 món mẫu đã lưu trong Firestore. Chọn ảnh từ thiết bị được nén JPEG tối đa 200 KB; giữ Spark, không cần bật Storage hay liên kết thanh toán.
-- Bản tổng hợp đạt 44 kiểm tra Flutter và 112 kiểm tra Firebase Emulator; Web và APK debug Android build thành công. Bản đồ, tìm địa chỉ và doanh thu đã kiểm tra trực tiếp trên Web. Đánh giá chạy trên Emulator nhưng cần triển khai Rules gộp để hoạt động trên Firebase chung. Chưa chạy tương tác trên thiết bị Android.
+- Bản tổng hợp đạt 50 kiểm tra Flutter và 116 kiểm tra Firebase Emulator; Web và APK debug Android build thành công. Rules gộp đã triển khai lên Firebase chung; tài khoản quán và khách đọc được đánh giá thật, trang quán hiển thị nhận xét hiện có. Giao diện phân biệt đang tải/lỗi/rỗng, hỗ trợ thử lại và kiểm tra đúng tình trạng đánh giá của đơn. Bản đồ, tìm địa chỉ và doanh thu đã kiểm tra trực tiếp trên Web. Chưa chạy tương tác trên thiết bị Android.
 
 ## Thiết kế và phần triển khai trước
 

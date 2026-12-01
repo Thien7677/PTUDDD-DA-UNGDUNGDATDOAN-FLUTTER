@@ -93,4 +93,4 @@ $env:PATH="$env:JAVA_HOME\bin;$env:PATH"
 $env:JAVA_TOOL_OPTIONS='-Xms32m -Xmx256m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=32m'
 npx firebase-tools emulators:exec --project demo-no-ne --only auth,firestore,storage "node kiemthu/chay_tatca.cjs"
 
-Bản này tập trung luồng quán → khách đặt COD → admin. Bản đồ thật, định vị và đánh giá sau đơn hàng sẽ làm ở bước tiếp theo; địa chỉ hiện nhập bằng văn bản.
+Bản tổng hợp có bản đồ, tìm địa chỉ, chọn điểm giao, thống kê doanh thu và đánh giá sau khi đã giao. Quán/khách xem đánh giá hiện có trên Firebase chung; ảnh và Rules đã gộp. Xem LOI_VA_BO_SUNG_DANH_GIA.txt để thử luồng đánh giá.

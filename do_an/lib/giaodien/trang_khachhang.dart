@@ -5,6 +5,7 @@ import '../dichvu/kho_banhang.dart';
 import '../mohinh/ban_hang.dart';
 import '../mohinh/hoso_nguoidung.dart';
 import 'thanhphan/ban_hang.dart';
+import 'thanhphan/dulieu_danhgia.dart';
 import 'thanhphan/bando.dart';
 import '../dichvu/dichvu_diachi.dart';
 import '../dichvu/dichvu_vitri.dart';
@@ -31,12 +32,11 @@ class TrangKhamPha extends StatefulWidget {
 
 class _TrangThaiKhamPha extends State<TrangKhamPha> {
   late final _luong = widget.kho.theoDoiQuan();
-  late final _luongDanhGia = widget.kho.theoDoiDanhGia();
   String _tim = '', _nhom = 'Tất cả';
   @override
-  Widget build(BuildContext context) => StreamBuilder<List<DanhGia>>(
-    stream: _luongDanhGia,
-    builder: (context, sdg) {
+  Widget build(BuildContext context) => DuLieuDanhGia(
+    kho: widget.kho,
+    builder: (context, sdg, thulai) {
       final thongke = ThongKeDanhGia.theoQuan(sdg.data ?? const <DanhGia>[]);
       return ListView(
         padding: const EdgeInsets.all(20),
@@ -149,6 +149,7 @@ class _TrangThaiKhamPha extends State<TrangKhamPha> {
             style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 14),
+          ThongBaoTaiDanhGia(trangthai: sdg, thulai: thulai),
           DuLieuTrucTiep<List<QuanAn>>(
             stream: _luong,
             builder: (ds) {
@@ -176,6 +177,7 @@ class _TrangThaiKhamPha extends State<TrangKhamPha> {
                     TheQuan(
                       quan: q,
                       thongke: thongke[q.id],
+                      danhgiasansang: daTaiDanhGia(sdg),
                       onNhan: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
@@ -217,7 +219,6 @@ class TrangThucDon extends StatefulWidget {
 class _TrangThaiThucDon extends State<TrangThucDon> {
   late final _luong = widget.kho.theoDoiMon(widget.quan.id);
   late final _luongQuan = widget.kho.theoDoiQuanCuaToi(widget.quan.id);
-  late final _luongDanhGia = widget.kho.theoDoiDanhGia(quanid: widget.quan.id);
   String _nhom = 'Tất cả';
   Future<void> _them(MonAn mon, QuanAn quan) async {
     if (!quan.dangmocua) return;
@@ -383,10 +384,12 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
               },
             ),
             const SizedBox(height: 24),
-            StreamBuilder<List<DanhGia>>(
-              stream: _luongDanhGia,
-              builder: (context, sdg) =>
-                  DanhSachNhanXetQuan(danhgia: sdg.data ?? const <DanhGia>[]),
+            DuLieuDanhGia(
+              kho: widget.kho,
+              quanid: widget.quan.id,
+              builder: (context, sdg, thulai) => daTaiDanhGia(sdg)
+                  ? DanhSachNhanXetQuan(danhgia: sdg.data!)
+                  : ThongBaoTaiDanhGia(trangthai: sdg, thulai: thulai),
             ),
           ],
         ),

@@ -5,6 +5,7 @@ import '../dichvu/kho_banhang.dart';
 import '../mohinh/ban_hang.dart';
 import '../mohinh/hoso_nguoidung.dart';
 import 'thanhphan/ban_hang.dart';
+import 'thanhphan/dulieu_danhgia.dart';
 import 'thanhphan/chude.dart';
 import '../mohinh/anh_quan.dart';
 import 'thanhphan/chon_anh_banhang.dart';
@@ -306,9 +307,6 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
   late final _luong = widget.kho.theoDoiQuanCuaToi(widget.hoso.manguoidung);
   late final _luongDon = widget.kho.theoDoiDon(widget.hoso);
 
-  late final _luongDanhGia = widget.kho.theoDoiDanhGia(
-    quanid: widget.hoso.manguoidung,
-  );
   @override
   Widget build(BuildContext context) => StreamBuilder<QuanAn?>(
     stream: _luong,
@@ -385,10 +383,12 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
           ),
           const SizedBox(height: 24),
           ThongKeDoanhThuQuan(luongDon: _luongDon),
-          StreamBuilder<List<DanhGia>>(
-            stream: _luongDanhGia,
-            builder: (context, sDg) =>
-                DanhSachNhanXetQuan(danhgia: sDg.data ?? const <DanhGia>[]),
+          DuLieuDanhGia(
+            kho: widget.kho,
+            quanid: widget.hoso.manguoidung,
+            builder: (context, sDg, thulai) => daTaiDanhGia(sDg)
+                ? DanhSachNhanXetQuan(danhgia: sDg.data!)
+                : ThongBaoTaiDanhGia(trangthai: sDg, thulai: thulai),
           ),
         ],
       );

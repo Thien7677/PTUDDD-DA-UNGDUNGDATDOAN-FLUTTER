@@ -47,6 +47,7 @@ async function chay(){
   await kt('Đọc ID đơn chưa tồn tại để đặt hàng chống gửi trùng',async()=>{assert.equal((await doc('donhang/chuatontai',khach)).ma,404);});
   await kt('Đơn COD đúng giá được máy chủ chấp nhận',async()=>{dat(await them('donhop le'.replace(' ','')));});
   const id='donhople';
+  await kt('Đọc đánh giá chưa tồn tại trả rỗng, không bị nhầm lỗi quyền',async()=>{assert.equal((await doc('danhgia/'+id,khach)).ma,404);});
   await kt('Quán lưu được đủ cặp tọa độ hợp lệ',async()=>{dat(await ghi(chu,[sua('quanan/'+chu.uid,{vido:10.7749,kinhdo:106.7024})]));});
   await kt('Không lưu tọa độ quán vượt giới hạn địa lý',async()=>{cam(await ghi(chu,[sua('quanan/'+chu.uid,{vido:91,kinhdo:106})]));});
   await kt('Khách không sửa vị trí của quán',async()=>{cam(await ghi(khach,[sua('quanan/'+chu.uid,{vido:10.7,kinhdo:106.7})]));});
@@ -92,9 +93,12 @@ async function chay(){
   await kt('Khách đánh giá đơn đã giao với mức nửa sao',async()=>{dat(await ghi(khach,[ghiMoi('danhgia/'+id,dgMau)]));});
   await kt('Không đánh giá lại hoặc sửa đánh giá đơn đã đánh giá',async()=>{cam(await ghi(khach,[sua('danhgia/'+id,{sao:5})]));});
   await kt('Chủ quán đọc được đánh giá về quán',async()=>{dat(await doc('danhgia/'+id,chu));});
+  await kt('Chủ quán truy vấn nhận xét theo quán',async()=>{dat(await goi(goc+':runQuery',chu.token,{structuredQuery:{from:[{collectionId:'danhgia'}],where:{fieldFilter:{field:{fieldPath:'quanid'},op:'EQUAL',value:{stringValue:chu.uid}}}}}));});
+  await kt('Chưa đăng nhập không được đọc đánh giá',async()=>{cam(await doc('danhgia/'+id,null));});
   await kt('Admin duyệt hồ sơ mẫu thứ hai theo cặp',async()=>{dat(await ghi(admin,[sua('quanan/'+pizza.uid,{trangthai:'hoatdong'}),sua('nguoidung/'+pizza.uid,{trangthai:'hoatdong'})]));});
   await kt('Khách được xem ảnh của quán đã duyệt',async()=>{assert.equal((await fetch(pathanh,{headers:{Authorization:'Bearer '+khach.token}})).status,200);});
   await kt('Khách bị khóa không được đặt hoặc đọc đơn tiếp',async()=>{dat(await ghi(admin,[sua('nguoidung/'+khach.uid,{trangthai:'bikhoa'})]));cam(await them('khachbikhoa'));cam(await doc('donhang/'+id,khach));});
+  await kt('Khách bị khóa không được đọc nhận xét của đơn',async()=>{cam(await doc('danhgia/'+id,khach));});
   console.log('HOÀN TẤT: '+sodadat+' kiểm tra đặt hàng, thực đơn và phân quyền đạt.');
 }
 chay().catch(e=>{console.error(e);process.exitCode=1;});

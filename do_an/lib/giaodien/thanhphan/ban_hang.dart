@@ -322,10 +322,12 @@ class TheQuan extends StatelessWidget {
     required this.quan,
     required this.onNhan,
     this.thongke,
+    this.danhgiasansang = true,
   });
   final QuanAn quan;
   final VoidCallback onNhan;
   final ThongKeDanhGia? thongke;
+  final bool danhgiasansang;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
@@ -368,7 +370,7 @@ class TheQuan extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TomTatSaoQuan(thongke: thongke),
+                    if (danhgiasansang) TomTatSaoQuan(thongke: thongke),
                     const SizedBox(height: 6),
                     Text(
                       'Giao hàng ${tienViet(quan.phigiaohang)}',

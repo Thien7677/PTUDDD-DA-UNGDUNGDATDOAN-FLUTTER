@@ -1,3 +1,9 @@
+CẬP NHẬT SAU KHI HIỀN YÊU CẦU SỬA 3 CHỖ
+
+Đã triển khai Rules gộp lên no-ne-food, tài khoản quán đọc được đánh giá hiện có (HTTP 200). Đã sửa trạng thái tải/lỗi/rỗng và điều kiện hiện nút gửi. 50 kiểm tra Flutter và 116 kiểm tra Firebase Emulator đạt. Chi tiết hiện trạng mới: LOI_VA_BO_SUNG_DANH_GIA.txt.
+
+Phần bên dưới là biên bản rà soát trước khi sửa, giữ để phân biệt code ban đầu với phần đã bổ sung.
+
 KẾT QUẢ KIỂM TRA VÀ TỔNG HỢP CODE NHÓM — 01/12/2026
 
 PHẠM VI ĐƯỢC HIỀN XÁC NHẬN
