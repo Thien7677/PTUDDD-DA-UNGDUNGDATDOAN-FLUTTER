@@ -1,0 +1,91 @@
+KIỂM TRA CHI TIẾT ĐÁNH GIÁ / NHẬN XÉT — 01/12/2026
+
+KẾT LUẬN
+
+Firebase no-ne-food ĐÃ CÓ collection danhgia và bản ghi đánh giá. Không thiếu dữ liệu, không cần tạo lại collection hoặc xóa/nạp lại dữ liệu.
+
+Đã đối chiếu bản ghi trong ảnh của Hiền:
+danhgia/demo_dH8Yjvzm5FfakbA0ysV6qTfPBY93_000001
+
+- Dùng quyền quản lý Firebase: đọc bản ghi HTTP 200, số sao là 5.
+- Dùng tài khoản ứng dụng pho@example.com: đọc cùng bản ghi HTTP 403.
+- Các trường đang có: donid, quanid, khachid, tenkhach, sao, nhanxet, ngaytao. Khớp cấu trúc model đánh giá hiện tại.
+- Firestore Rules đang triển khai có phần ảnh và bản đồ, nhưng không có match /danhgia/{donid}. Dữ liệu có tồn tại vẫn bị Rules từ chối đối với ứng dụng.
+- Đây là hiện trạng quyền truy cập, không phải bằng chứng rằng Thiện chưa từng lưu đánh giá hay chưa từng Publish Rules.
+
+1. CẦN SỬA TRƯỚC: ĐỒNG BỘ RULES FIREBASE
+
+Vị trí code đã có phần quyền đánh giá:
+do_an/firestore.rules, function danhgiamoi ở khoảng dòng 200 và match /danhgia/{donid} ở khoảng dòng 215, trên nhánh integration/kiemtra-nhom-20261201.
+
+Phần Rules gộp đã có kiểm tra: đúng khách của đơn, đúng quán, đơn đã giao, sao 1–5 bước 0,5, nhận xét tối đa 500 ký tự, thời điểm do máy chủ đặt, không sửa/xóa đánh giá cũ. Không cần viết lại chức năng này để sửa lỗi 403 đang thấy.
+
+Cách triển khai thủ công:
+1) Mở repository ở nhánh integration/kiemtra-nhom-20261201.
+2) Mở file do_an/firestore.rules của bản gộp. Đừng dùng file cùng tên trong bản C:\Flutter_CN\do_an cũ nếu bản đó chưa có phần danhgia.
+3) Firebase Console → đúng dự án no-ne-food → Cloud Firestore → Rules.
+4) Thay toàn bộ nội dung bằng file Rules gộp và Publish.
+5) Mở lại ứng dụng / đăng nhập lại để tạo lại các lượt theo dõi dữ liệu đã bị lỗi.
+
+Publish phải dùng file gộp có cả ảnh, bản đồ và đánh giá. Không thay bằng Rules cũ chỉ có đánh giá. Đưa chính file Rules gộp về nhánh chung để các lần triển khai sau không làm mất phần quyền của người khác.
+
+Trong lượt rà soát này chưa Publish hay chỉnh quyền Firebase thật; Hiền tự thực hiện bước triển khai theo yêu cầu.
+
+2. LỖI GIAO DIỆN: LỖI ĐỌC BỊ HIỂU LÀ DANH SÁCH TRỐNG
+
+Các chỗ cần kiểm tra trong bản gộp:
+- do_an/lib/giaodien/trang_chuquan.dart, khoảng dòng 388–391.
+- do_an/lib/giaodien/trang_khachhang.dart, khoảng dòng 39–40 và 386–389.
+- do_an/lib/giaodien/trang_donhang.dart, khoảng dòng 208–230.
+
+Mẫu code đang dùng là snapshot.data ?? [] nhưng không kiểm tra snapshot.hasError. Khi Firebase từ chối quyền, giao diện vẫn có thể báo “Chưa có đánh giá nào cho quán này.” hoặc “Chưa có đánh giá”. Thông báo đó không phản ánh dữ liệu thật.
+
+Cách sửa:
+- Phân biệt đang tải, bị lỗi và tải thành công nhưng rỗng.
+- Nếu lỗi, riêng khu vực đánh giá hiện “Chưa tải được đánh giá. Vui lòng thử lại.”; thêm thao tác thử lại để tạo lại stream.
+- Chỉ hiện “Chưa có đánh giá” khi đã tải thành công và danh sách thực sự rỗng.
+- Ở trang chủ vẫn cho xem quán/thực đơn khi khu vực sao bị lỗi. Ở chi tiết đơn vẫn phải xem/xử lý đơn và COD được; đừng trả về một trang lỗi thay cho toàn bộ màn hình chỉ vì phần đánh giá lỗi.
+- Khi debug, lưu/hiển thị mã lỗi đủ để phân biệt permission-denied với unavailable hoặc failed-precondition; giao diện cho khách không cần hướng dẫn Publish Rules.
+
+Đã tái hiện bằng kiểm tra mô phỏng permission-denied: giao diện quán vẫn hiện “Chưa có đánh giá nào cho quán này.”, trái với hành vi mong muốn.
+
+3. LỖI GIAO DIỆN: HIỆN NÚT ĐÁNH GIÁ KHI CHƯA BIẾT ĐƠN ĐÃ ĐƯỢC ĐÁNH GIÁ CHƯA
+
+Vị trí: do_an/lib/giaodien/trang_donhang.dart, lấy danhGiaDon từ sDg.data ?? [] ở khoảng dòng 230 và hiển thị nút “Đánh giá đơn hàng” ở khoảng dòng 374.
+
+Khi stream chưa tải được hoặc bị lỗi, dg bị coi là null. Đơn đã giao sẽ có nút mời gửi đánh giá dù ứng dụng chưa xác minh được đơn đó đã có đánh giá hay chưa.
+
+Cách sửa:
+- Tách trạng thái đang tải/lỗi khỏi trạng thái đã tải và chưa có đánh giá.
+- Chỉ cho bấm gửi khi đọc thành công, đơn đã giao, đúng khách và chưa có đánh giá.
+- Kiểm tra cùng điều kiện trước khi tự mở hộp đánh giá sau thao tác “Tôi đã nhận được hàng”.
+- Khi đã có đánh giá thì hiển thị lại bản ghi có sẵn.
+- Vẫn giữ Rules cấm cập nhật để bảo vệ trường hợp hai thiết bị gửi cùng lúc. Lỗi nút hiện sai không có nghĩa là máy chủ hiện cho phép ghi trùng.
+
+Đã tái hiện bằng kiểm tra mô phỏng permission-denied: nút “Đánh giá đơn hàng” vẫn xuất hiện.
+
+4. NÊN BỔ SUNG SAU KHI SỬA 3 MỤC TRÊN
+
+- Chi tiết đơn hiện gọi theoDoiDanhGia() để đọc toàn bộ đánh giá rồi lọc theo donid trong Dart. Nên bổ sung luồng đọc đúng document danhgia/{donid}; giảm dữ liệu tải và giúp biết chính xác đơn chưa có đánh giá hay chỉ chưa đọc được.
+- Trang quán tiếp tục lọc theo quanid. Danh sách nhận xét dài nên có giới hạn/phân trang, nhưng không lấy riêng trang nhận xét đầu để tính sao trung bình của toàn quán.
+- Truy vấn hiện tại chỉ lọc theo quanid và sắp xếp trong Dart. Chưa thấy bằng chứng lỗi thiếu composite index; không nên thêm index tùy ý để chữa lỗi 403. Nếu sau này thêm orderBy/limit thì bổ sung chỉ mục theo truy vấn mới khi cần.
+
+5. KIỂM TRA SAU KHI SỬA
+
+A. Với Firebase thật:
+- Đăng nhập quán Phở, mở Quán ăn: phải thấy đánh giá 5 sao đã tồn tại trong ảnh.
+- Đăng nhập khách, mở đúng đơn có đánh giá: hiện đánh giá cũ, không mời gửi lần hai.
+- Với đơn đã giao khác chưa đánh giá: chọn sao, gửi và tải lại; cả khách/quán thấy cùng bản ghi.
+- Chỉ thực hiện tạo đánh giá thật trên đơn demo được nhóm chọn.
+
+B. Với Firebase Emulator / kiểm thử giao diện:
+- Bị từ chối quyền, mất mạng và đang tải không được báo như danh sách rỗng.
+- Đơn đã có đánh giá không hiện nút gửi thêm; chưa tải được cũng không mời gửi.
+- Đơn chưa giao, đánh giá hộ đơn khác, sai quán, điểm ngoài thang, nhận xét quá dài, ghi lần hai đều bị từ chối.
+- Các luồng ảnh, bản đồ, đặt COD và tạm dừng nhận đơn vẫn chạy sau khi triển khai Rules gộp.
+
+KẾT QUẢ KIỂM TRA BỔ SUNG
+
+Bộ kiểm tra trước gồm 44 ca Flutter và 112 ca Firebase Emulator đã đạt cho các trường hợp đang có. Trong lượt rà soát này đã thêm 2 kiểm tra chẩn đoán cho lỗi đọc đánh giá và cả 2 đều thất bại đúng tại hành vi giao diện nêu ở mục 2 và 3. Vì vậy bộ kiểm tra cũ chưa phủ đủ tình huống lỗi quyền; không nên hiểu “44 ca đạt” là chức năng đã xử lý tốt mọi trường hợp.
+
+Code ứng dụng và dữ liệu thật chưa được sửa trong lượt rà soát này; đây là danh sách việc và cách kiểm tra để Hiền bổ sung.

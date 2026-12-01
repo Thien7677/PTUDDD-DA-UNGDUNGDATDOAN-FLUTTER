@@ -38,6 +38,8 @@ Thiện — @Thien7677
 
 Quan trọng: Rules Firestore đang triển khai trên no-ne-food tại lúc kiểm tra có phần ảnh Firestore và toadohople, nhưng KHÔNG có match /danhgia/{donid}. Lần cập nhật release đang đọc được: 2026-11-30T15:32:58.138158Z.
 
+Bổ sung khi Hiền gửi ảnh Console: collection danhgia và bản ghi đánh giá thực sự có tồn tại. Đã đọc đúng bản ghi trong ảnh bằng quyền quản lý (HTTP 200), trong khi tài khoản ứng dụng của quán đọc cùng bản ghi bị HTTP 403. Kết luận thiếu quyền Rules không có nghĩa là thiếu collection/dữ liệu. Xem LOI_VA_BO_SUNG_DANH_GIA.txt để sửa và kiểm tra thêm hai lỗi giao diện đã tái hiện khi mất quyền đọc.
+
 Do đó, việc đọc/gửi đánh giá bằng Firebase thật hiện bị từ chối mặc dù code và Rules trong nhánh Thiện đã có. Không thể kết luận Thiện chưa từng Publish, vì Rules có thể được cập nhật nhiều lần; đây là hiện trạng xác minh trực tiếp, không quy trách nhiệm cho người nào đã ghi đè.
 
 Kiểm tra bằng chính tài khoản pho@example.com qua Firebase API: đăng nhập HTTP 200, đọc quán HTTP 200, đọc danhgia HTTP 403. Chỉ đọc dữ liệu, không tạo hay sửa đơn/nhận xét thật.
