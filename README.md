@@ -4,7 +4,7 @@ Nhóm dùng **Flutter/Dart, Firebase Authentication và Cloud Firestore**, thanh
 
 ## Bản chạy Firebase mới
 
-Mã hiện tại nằm trong **[do_an/](do_an/)**, trên nhánh `feature/no-ne-firebase-demo`.
+Mã tổng hợp nằm trong **[do_an/](do_an/)**, trên nhánh `integration/kiemtra-nhom-20261201`, gồm bản đồ/doanh thu của Vinh và đánh giá/nhận xét của Thiện. Xem **[kết quả kiểm tra từng phần](tai_lieu/KET_QUA_KIEM_TRA_NHOM_20261201.txt)** trước khi thử Firebase thật; Rules hiện hành của nhóm còn thiếu phần đánh giá.
 
 - **[Hướng dẫn lấy mã và chạy chung Firebase](tai_lieu/HUONG_DAN_NHOM.txt)**
 - **[Tài khoản và mật khẩu demo](tai_lieu/TAI_KHOAN_DEMO.txt)**
@@ -12,7 +12,7 @@ Mã hiện tại nằm trong **[do_an/](do_an/)**, trên nhánh `feature/no-ne-f
 - [Thiết lập Firebase/Android/ảnh Firestore](tai_lieu/HUONG_DAN_FIREBASE.txt)
 
 ```powershell
-git clone --branch feature/no-ne-firebase-demo https://github.com/Thien7677/PTUDDD-DA-UNGDUNGDATDOAN-FLUTTER.git
+git clone --branch integration/kiemtra-nhom-20261201 https://github.com/Thien7677/PTUDDD-DA-UNGDUNGDATDOAN-FLUTTER.git
 cd PTUDDD-DA-UNGDUNGDATDOAN-FLUTTER\do_an
 Copy-Item cauhinh_firebase.nhom.json cauhinh_firebase.json
 flutter pub get
@@ -28,7 +28,7 @@ Chạy Android bằng Android Studio: mở toàn bộ thư mục `do_an` chứa 
 - Chủ quán bật/tạm dừng nhận đơn mới, tiếp tục xử lý đơn cũ, xác nhận giao và thu COD riêng, quản lý món/thông tin/ảnh quán.
 - Admin duyệt/khóa quán, quản lý trạng thái khách và xem đơn.
 - Dữ liệu thật dùng chung trên Firebase `no-ne-food`. Ảnh thật của 2 quán và 8 món mẫu đã lưu trong Firestore. Chọn ảnh từ thiết bị được nén JPEG tối đa 200 KB; giữ Spark, không cần bật Storage hay liên kết thanh toán.
-- Android đã đăng ký cùng Firebase, tạo APK debug thành công. Đã đạt 24 kiểm tra Flutter và 98 kiểm tra phân quyền/nghiệp vụ, analyzer không báo lỗi. Chưa chạy tương tác trên thiết bị Android. Bản đồ/định vị và đánh giá sau đơn là phần làm tiếp.
+- Bản tổng hợp đạt 44 kiểm tra Flutter và 112 kiểm tra Firebase Emulator; Web build thành công. Bản đồ, tìm địa chỉ và doanh thu đã kiểm tra trực tiếp trên Web. Đánh giá chạy trên Emulator nhưng cần triển khai Rules gộp để hoạt động trên Firebase chung. Chưa chạy tương tác trên thiết bị Android.
 
 ## Thiết kế và phần triển khai trước
 

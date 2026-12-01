@@ -31,162 +31,170 @@ class TrangKhamPha extends StatefulWidget {
 
 class _TrangThaiKhamPha extends State<TrangKhamPha> {
   late final _luong = widget.kho.theoDoiQuan();
+  late final _luongDanhGia = widget.kho.theoDoiDanhGia();
   String _tim = '', _nhom = 'Tất cả';
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(20),
-    children: [
-      InkWell(
-        onTap: widget.moHoSo,
-        child: Row(
-          children: [
-            const Icon(Icons.location_on_outlined, color: MauSac.cam),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'GIAO ĐẾN',
-                    style: TextStyle(fontSize: 11, color: MauSac.chuphu),
+  Widget build(BuildContext context) => StreamBuilder<List<DanhGia>>(
+    stream: _luongDanhGia,
+    builder: (context, sdg) {
+      final thongke = ThongKeDanhGia.theoQuan(sdg.data ?? const <DanhGia>[]);
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          InkWell(
+            onTap: widget.moHoSo,
+            child: Row(
+              children: [
+                const Icon(Icons.location_on_outlined, color: MauSac.cam),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'GIAO ĐẾN',
+                        style: TextStyle(fontSize: 11, color: MauSac.chuphu),
+                      ),
+                      Text(
+                        widget.hoso.diachi.isEmpty
+                            ? 'Thêm địa chỉ nhận món'
+                            : widget.hoso.diachi,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
                   ),
-                  Text(
-                    widget.hoso.diachi.isEmpty
-                        ? 'Thêm địa chỉ nhận món'
-                        : widget.hoso.diachi,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
             ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-      ),
-      const SizedBox(height: 22),
-      const Text(
-        'Hôm nay ăn gì?',
-        style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800),
-      ),
-      const Text(
-        'Một bữa ngon đang chờ bạn.',
-        style: TextStyle(color: MauSac.chuphu),
-      ),
-      const SizedBox(height: 22),
-      TextField(
-        onChanged: (v) => setState(() => _tim = v.trim().toLowerCase()),
-        decoration: const InputDecoration(
-          hintText: 'Tìm tên nhà hàng…',
-          prefixIcon: Icon(Icons.search),
-        ),
-      ),
-      const SizedBox(height: 18),
-      Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: MauSac.xanh,
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: const Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'BỮA NGON MỖI NGÀY',
-                    style: TextStyle(fontSize: 11, color: Colors.white),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'Hôm nay ăn gì?',
+            style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800),
+          ),
+          const Text(
+            'Một bữa ngon đang chờ bạn.',
+            style: TextStyle(color: MauSac.chuphu),
+          ),
+          const SizedBox(height: 22),
+          TextField(
+            onChanged: (v) => setState(() => _tim = v.trim().toLowerCase()),
+            decoration: const InputDecoration(
+              hintText: 'Tìm tên nhà hàng…',
+              prefixIcon: Icon(Icons.search),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: MauSac.xanh,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'BỮA NGON MỖI NGÀY',
+                        style: TextStyle(fontSize: 11, color: Colors.white),
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Đúng món thích.\nĐúng lúc đói.',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Khám phá quán gần bạn →',
+                        style: TextStyle(fontSize: 12, color: Colors.white),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Đúng món thích.\nĐúng lúc đói.',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                ),
+                SizedBox(width: 12),
+                AnhMon(anhmau: 'pho', width: 102, height: 144),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final n in ['Tất cả', 'Món Việt', 'Pizza', 'Gà rán'])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(n),
+                      selected: _nhom == n,
+                      onSelected: (_) => setState(() => _nhom = n),
                     ),
                   ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Khám phá quán gần bạn →',
-                    style: TextStyle(fontSize: 12, color: Colors.white),
-                  ),
-                ],
-              ),
+              ],
             ),
-            SizedBox(width: 12),
-            AnhMon(anhmau: 'pho', width: 102, height: 144),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final n in ['Tất cả', 'Món Việt', 'Pizza', 'Gà rán'])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(n),
-                  selected: _nhom == n,
-                  onSelected: (_) => setState(() => _nhom = n),
-                ),
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 18),
-      const Text(
-        'Quán ngon dành cho bạn',
-        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 14),
-      DuLieuTrucTiep<List<QuanAn>>(
-        stream: _luong,
-        builder: (ds) {
-          final hien = ds
-              .where(
-                (q) =>
-            q.tenquan.toLowerCase().contains(_tim) &&
-                (_nhom == 'Tất cả' ||
-                    (_nhom == 'Pizza'
-                        ? q.anhmau == 'pizza'
-                        : _nhom == 'Gà rán'
-                        ? q.anhmau == 'ga'
-                        : !['pizza', 'ga'].contains(q.anhmau))),
-          )
-              .toList();
-          if (hien.isEmpty) {
-            return const TrangRong(
-              'Chưa tìm thấy quán',
-              'Thử tên khác hoặc quay lại khi có quán được duyệt.',
-            );
-          }
-          return Column(
-            children: [
-              for (final q in hien)
-                TheQuan(
-                  quan: q,
-                  onNhan: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => TrangThucDon(
-                        kho: widget.kho,
-                        quan: q,
-                        gio: widget.gio,
-                        moGio: widget.moGio,
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'Quán ngon dành cho bạn',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 14),
+          DuLieuTrucTiep<List<QuanAn>>(
+            stream: _luong,
+            builder: (ds) {
+              final hien = ds
+                  .where(
+                    (q) =>
+                        q.tenquan.toLowerCase().contains(_tim) &&
+                        (_nhom == 'Tất cả' ||
+                            (_nhom == 'Pizza'
+                                ? q.anhmau == 'pizza'
+                                : _nhom == 'Gà rán'
+                                ? q.anhmau == 'ga'
+                                : !['pizza', 'ga'].contains(q.anhmau))),
+                  )
+                  .toList();
+              if (hien.isEmpty) {
+                return const TrangRong(
+                  'Chưa tìm thấy quán',
+                  'Thử tên khác hoặc quay lại khi có quán được duyệt.',
+                );
+              }
+              return Column(
+                children: [
+                  for (final q in hien)
+                    TheQuan(
+                      quan: q,
+                      thongke: thongke[q.id],
+                      onNhan: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => TrangThucDon(
+                            kho: widget.kho,
+                            quan: q,
+                            gio: widget.gio,
+                            moGio: widget.moGio,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    ],
+                ],
+              );
+            },
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -209,6 +217,7 @@ class TrangThucDon extends StatefulWidget {
 class _TrangThaiThucDon extends State<TrangThucDon> {
   late final _luong = widget.kho.theoDoiMon(widget.quan.id);
   late final _luongQuan = widget.kho.theoDoiQuanCuaToi(widget.quan.id);
+  late final _luongDanhGia = widget.kho.theoDoiDanhGia(quanid: widget.quan.id);
   String _nhom = 'Tất cả';
   Future<void> _them(MonAn mon, QuanAn quan) async {
     if (!quan.dangmocua) return;
@@ -308,8 +317,8 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
                 final hien = ds
                     .where(
                       (m) =>
-                  m.dangban && (_nhom == 'Tất cả' || m.nhom == _nhom),
-                )
+                          m.dangban && (_nhom == 'Tất cả' || m.nhom == _nhom),
+                    )
                     .toList();
                 return Column(
                   children: [
@@ -373,6 +382,12 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
                 );
               },
             ),
+            const SizedBox(height: 24),
+            StreamBuilder<List<DanhGia>>(
+              stream: _luongDanhGia,
+              builder: (context, sdg) =>
+                  DanhSachNhanXetQuan(danhgia: sdg.data ?? const <DanhGia>[]),
+            ),
           ],
         ),
       ),
@@ -386,9 +401,9 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
             onPressed: widget.gio.rong
                 ? null
                 : () {
-              widget.moGio();
-              Navigator.pop(context);
-            },
+                    widget.moGio();
+                    Navigator.pop(context);
+                  },
             child: Text(
               'Xem giỏ hàng · ${widget.gio.tongsoluong} phần · ${tienViet(widget.gio.tienmon)}',
             ),
@@ -755,7 +770,9 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
                                 ? 'Chưa chọn điểm giao trên bản đồ (không bắt buộc).'
                                 : 'Đã chọn điểm giao: ${_toado!.chuoi}',
                             style: TextStyle(
-                              color: _toado == null ? MauSac.chuphu : MauSac.xanh,
+                              color: _toado == null
+                                  ? MauSac.chuphu
+                                  : MauSac.xanh,
                               fontSize: 12,
                             ),
                           ),

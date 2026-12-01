@@ -1,0 +1,66 @@
+KẾT QUẢ KIỂM TRA VÀ TỔNG HỢP CODE NHÓM — 01/12/2026
+
+PHẠM VI ĐƯỢC HIỀN XÁC NHẬN
+Vinh: bản đồ, tìm kiếm và thống kê doanh thu.
+Thiện: đánh giá sao và nhận xét.
+Kết luận dưới đây dựa trên code đã đẩy lên repository và những kiểm tra nêu rõ, không đánh giá phần chưa push trên máy cá nhân.
+
+1. CODE ĐÃ PUSH
+
+Vinh — @havinh265
+- Commit fc9a6eb5fb23da5a683ea8cec8a6e1bcb8e2de27, ngày 30/11/2026, trên main.
+- Có bản đồ OpenStreetMap, tìm địa chỉ Nominatim, chọn vị trí quán/điểm giao, xin quyền GPS, lưu vido/kinhdo, mở ứng dụng bản đồ để chỉ đường.
+- Có thống kê quán theo Hôm nay / 7 ngày / Tất cả: chỉ tính doanh thu thực nhận từ đơn đã giao và đã thu COD; số đơn, doanh thu dự kiến và món bán chạy.
+- Có thêm thông báo đơn khi ứng dụng đang mở. Đây là thông báo bên trong ứng dụng, chưa phải push notification chạy nền hoặc khi tắt app.
+- Đã có bộ kiểm thử bản đồ trong test/bando_test.dart.
+
+Thiện — @Thien7677
+- Commit 3e8e567857491aeda3840349975ba7536363af8b, ngày 30/11/2026, nhánh feature/danh-gia-nhan-xet.
+- Có đánh giá sau khi đơn đã giao; mức 1–5 sao, bước 0,5; nhận xét tùy chọn tối đa 500 ký tự; mỗi đơn chỉ đánh giá một lần.
+- Có cửa sổ đánh giá sau khi khách xác nhận nhận hàng; nút đánh giá lại luồng khi đã giao nhưng chưa chấm; số sao trung bình và danh sách nhận xét phía khách/quán.
+- Có model, dịch vụ Firestore, Rules và kiểm thử UI/nghiệp vụ cho danhgia.
+- Nhánh này phát triển từ 774e2a4, trước cập nhật Android, ảnh Firestore và chuyển tài liệu ra ngoài do_an. Vì vậy không thể chỉ lấy nguyên nhánh này đè lên bản mới.
+
+2. KẾT QUẢ CHẠY VÀ KIỂM TRA
+
+- Bản tổng hợp nằm trên nhánh integration/kiemtra-nhom-20261201, bắt đầu từ main của Vinh và gộp nhánh đánh giá của Thiện.
+- Đã giải quyết xung đột ở 7 file, giữ ảnh Firestore, công tắc nhận đơn, bản đồ, tọa độ và cả đánh giá. Không ghi đè C:\Flutter_CN\do_an và không thay đổi main.
+- Hướng dẫn mới của Thiện đã chuyển thành TXT trong tai_lieu/, bên ngoài do_an/.
+- flutter analyze --no-pub: không có lỗi trước khi thêm 2 ca kiểm tra doanh thu/thông báo.
+- 42 kiểm tra Flutter của bản gộp đạt; thêm 2 kiểm tra doanh thu/thông báo đều đạt. Tổng: 44 kiểm tra đạt.
+- Firebase Emulator: 29 kiểm tra phân quyền, 60 kiểm tra đặt hàng/bản đồ/đánh giá và 23 kiểm tra ảnh đạt. Tổng: 112 kiểm tra đạt. Dữ liệu kiểm thử là cục bộ, không tạo đơn hay đánh giá lên Firebase thật.
+- Web build thành công. Đã mở giao diện, đăng nhập pho@example.com trên Firebase thật; ảnh quán đọc được, bản đồ tải được và tìm địa danh “Nhà hát Thành phố Hồ Chí Minh” có kết quả.
+- Trang quán thật hiển thị 195.000đ từ 2 đơn đã giao và thu COD tại thời điểm kiểm tra. Kiểm thử bổ sung xác nhận không cộng đơn đã giao nhưng chưa thu COD hoặc đơn hủy vào doanh thu thực nhận.
+- Không bật GPS thật, không thay vị trí quán, không lưu form sửa quán và không tạo đơn/nhận xét thật khi kiểm tra UI.
+- Android: đang kiểm tra build APK; kết quả sẽ được cập nhật sau khi hoàn tất. Chưa chạy tương tác trên điện thoại/máy ảo Android.
+
+3. ĐIỂM CHƯA HOÀN TẤT TRÊN MÔI TRƯỜNG NHÓM
+
+Quan trọng: Rules Firestore đang triển khai trên no-ne-food tại lúc kiểm tra có phần ảnh Firestore và toadohople, nhưng KHÔNG có match /danhgia/{donid}. Lần cập nhật release đang đọc được: 2026-11-30T15:32:58.138158Z.
+
+Do đó, việc đọc/gửi đánh giá bằng Firebase thật hiện bị từ chối mặc dù code và Rules trong nhánh Thiện đã có. Không thể kết luận Thiện chưa từng Publish, vì Rules có thể được cập nhật nhiều lần; đây là hiện trạng xác minh trực tiếp, không quy trách nhiệm cho người nào đã ghi đè.
+
+Kiểm tra bằng chính tài khoản pho@example.com qua Firebase API: đăng nhập HTTP 200, đọc quán HTTP 200, đọc danhgia HTTP 403. Chỉ đọc dữ liệu, không tạo hay sửa đơn/nhận xét thật.
+
+Giao diện nhận xét hiện lấy dữ liệu rỗng khi stream bị lỗi, nên có thể hiện “Chưa có đánh giá” thay vì thông báo thiếu quyền. Không dùng thông báo đó làm bằng chứng rằng tính năng đánh giá đã chạy trên Firebase thật.
+
+Rules đã gộp trong do_an/firestore.rules vượt qua kiểm thử cục bộ. Trong lần kiểm tra này CHƯA triển khai Rules gộp lên Firebase thật; cần triển khai bản gộp để cả bản đồ, ảnh và đánh giá cùng hoạt động. Không triển khai riêng Rules từ nhánh cũ vì có thể làm mất quyền ảnh/bản đồ mới.
+
+4. KẾT LUẬN THEO NGƯỜI
+
+Vinh: đã có và chạy được phần bản đồ/tìm địa chỉ/thống kê doanh thu trên Web. Phần chính được giao đạt ở phạm vi đã kiểm tra; GPS và mở app chỉ đường trên Android cần kiểm tra trên thiết bị.
+
+Thiện: đã có code và kiểm thử cho đánh giá/nhận xét, chạy được trên bản gộp và Firebase Emulator. Chưa thể xác nhận hoàn tất trên Firebase chung do Rules hiện hành thiếu danhgia và nhánh đánh giá chưa có trên main tại thời điểm lấy mã.
+
+5. MỞ BẢN TỔNG HỢP
+
+Mở toàn bộ thư mục do_an/ của nhánh integration/kiemtra-nhom-20261201 trong Android Studio hoặc VS Code. Chạy từ thư mục do_an/:
+
+Copy-Item cauhinh_firebase.nhom.json cauhinh_firebase.json
+flutter pub get
+flutter run -d chrome --dart-define-from-file=cauhinh_firebase.json
+
+Android dùng cấu hình Flutter, entrypoint lib/main.dart, Additional run args:
+--dart-define-from-file=cauhinh_firebase.json
+
+Tài khoản xem TAI_KHOAN_DEMO.txt trong tai_lieu/. Bản Web đang mở là bản tổng hợp dùng cùng Firebase thật; chức năng đánh giá cần Rules gộp được triển khai trước khi thử ghi thật.

@@ -31,8 +31,7 @@ class QuanAn {
   final int phigiaohang;
   final bool dangmocua;
   final double? vido, kinhdo;
-  ToaDo? get toado =>
-      ToaDo.hopLe(vido, kinhdo) ? ToaDo(vido!, kinhdo!) : null;
+  ToaDo? get toado => ToaDo.hopLe(vido, kinhdo) ? ToaDo(vido!, kinhdo!) : null;
   factory QuanAn.tuDuLieu(String id, Map<String, dynamic> d) => QuanAn(
     id: id,
     tenquan: d['tenquan'] as String,
@@ -188,8 +187,7 @@ class DonHang {
   final int tienmon, phigiaohang, tongtien;
   final DateTime? ngaytao;
   final double? vido, kinhdo;
-  ToaDo? get toado =>
-      ToaDo.hopLe(vido, kinhdo) ? ToaDo(vido!, kinhdo!) : null;
+  ToaDo? get toado => ToaDo.hopLe(vido, kinhdo) ? ToaDo(vido!, kinhdo!) : null;
   String get madon =>
       'NN-${id.substring(id.length > 6 ? id.length - 6 : 0).toUpperCase()}';
   String get nhantrangthai => tentrangthai[trangthai] ?? trangthai;
@@ -215,4 +213,57 @@ class DonHang {
     vido: (d['vido'] as num?)?.toDouble(),
     kinhdo: (d['kinhdo'] as num?)?.toDouble(),
   );
+}
+
+class DanhGia {
+  const DanhGia({
+    required this.donid,
+    required this.quanid,
+    required this.khachid,
+    required this.tenkhach,
+    required this.sao,
+    this.nhanxet = '',
+    this.ngaytao,
+  });
+
+  final String donid, quanid, khachid, tenkhach, nhanxet;
+  final double sao;
+  final DateTime? ngaytao;
+
+  factory DanhGia.tuDuLieu(String id, Map<String, dynamic> d) => DanhGia(
+    donid: d['donid'] as String? ?? id,
+    quanid: d['quanid'] as String,
+    khachid: d['khachid'] as String,
+    tenkhach: d['tenkhach'] as String? ?? 'Khách hàng',
+    sao: (d['sao'] as num).toDouble(),
+    nhanxet: d['nhanxet'] as String? ?? '',
+    ngaytao: (d['ngaytao'] as Timestamp?)?.toDate(),
+  );
+}
+
+class ThongKeDanhGia {
+  const ThongKeDanhGia({this.trungbinh = 0, this.soluot = 0});
+
+  final double trungbinh;
+  final int soluot;
+
+  bool get codanhgia => soluot > 0;
+
+  static ThongKeDanhGia tuDanhSach(Iterable<DanhGia> ds) {
+    final cacmuc = ds.toList();
+    if (cacmuc.isEmpty) return const ThongKeDanhGia();
+    final tong = cacmuc.fold<double>(0, (s, d) => s + d.sao);
+    return ThongKeDanhGia(
+      trungbinh: tong / cacmuc.length,
+      soluot: cacmuc.length,
+    );
+  }
+
+  static Map<String, ThongKeDanhGia> theoQuan(Iterable<DanhGia> ds) {
+    final nhom = <String, List<DanhGia>>{};
+    for (final d in ds) {
+      nhom.putIfAbsent(d.quanid, () => []).add(d);
+    }
+    return {for (final e in nhom.entries) e.key: tuDanhSach(e.value)};
+  }
 }

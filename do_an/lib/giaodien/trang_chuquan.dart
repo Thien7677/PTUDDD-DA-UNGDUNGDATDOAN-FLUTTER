@@ -306,6 +306,9 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
   late final _luong = widget.kho.theoDoiQuanCuaToi(widget.hoso.manguoidung);
   late final _luongDon = widget.kho.theoDoiDon(widget.hoso);
 
+  late final _luongDanhGia = widget.kho.theoDoiDanhGia(
+    quanid: widget.hoso.manguoidung,
+  );
   @override
   Widget build(BuildContext context) => StreamBuilder<QuanAn?>(
     stream: _luong,
@@ -365,7 +368,11 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
               ],
             ),
           ),
-          BanDoXem(nhan: 'Vị trí quán trên bản đồ', toado: q.toado, chiduong: false),
+          BanDoXem(
+            nhan: 'Vị trí quán trên bản đồ',
+            toado: q.toado,
+            chiduong: false,
+          ),
           FilledButton.icon(
             onPressed: () => Navigator.push(
               context,
@@ -378,6 +385,11 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
           ),
           const SizedBox(height: 24),
           ThongKeDoanhThuQuan(luongDon: _luongDon),
+          StreamBuilder<List<DanhGia>>(
+            stream: _luongDanhGia,
+            builder: (context, sDg) =>
+                DanhSachNhanXetQuan(danhgia: sDg.data ?? const <DanhGia>[]),
+          ),
         ],
       );
     },

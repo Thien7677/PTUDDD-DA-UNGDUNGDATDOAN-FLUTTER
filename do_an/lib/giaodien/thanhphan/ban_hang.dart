@@ -12,12 +12,24 @@ String thongBaoLoi(Object loi) {
   if (loi is LoiTaiKhoan) return loi.thongbao;
   if (loi is FormatException) return loi.message;
   if (loi is FirebaseException) {
-    if (loi.code == 'permission-denied') {
-      return 'Thao tác chưa được phép hoặc giá món đã thay đổi. Hãy kiểm tra lại và thử lại.';
-    }
-    if (loi.code == 'unavailable') {
-      return 'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
-    }
+    return switch (loi.code) {
+      'already-exists' => 'Đơn hàng này đã được đánh giá trước đó.',
+      'permission-denied' =>
+        'Chưa có quyền thực hiện (hoặc chưa Publish firestore.rules mới lên Firebase Console, hoặc dữ liệu đã thay đổi).',
+      'unauthenticated' =>
+        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      'unavailable' => 'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.',
+      'failed-precondition' =>
+        'Thiếu chỉ mục hoặc điều kiện Firestore chưa sẵn sàng.',
+      _ => 'Lỗi Firebase (${loi.code}). Vui lòng thử lại.',
+    };
+  }
+  final chuoi = loi.toString();
+  if (chuoi.contains('permission-denied')) {
+    return 'Chưa có quyền thực hiện (hoặc chưa Publish firestore.rules mới lên Firebase Console, hoặc dữ liệu đã thay đổi).';
+  }
+  if (chuoi.contains('unavailable')) {
+    return 'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
   }
   return 'Chưa hoàn tất thao tác. Vui lòng thử lại.';
 }
@@ -27,11 +39,11 @@ void baoLoi(BuildContext context, Object loi) => ScaffoldMessenger.of(
 ).showSnackBar(SnackBar(content: Text(thongBaoLoi(loi))));
 
 Future<bool> xacNhan(
-    BuildContext context,
-    String tieude,
-    String noidung, {
-      String nut = 'Xác nhận',
-    }) async =>
+  BuildContext context,
+  String tieude,
+  String noidung, {
+  String nut = 'Xác nhận',
+}) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -46,7 +58,7 @@ Future<bool> xacNhan(
         ],
       ),
     ) ??
-        false;
+    false;
 
 class NutXuLy extends StatefulWidget {
   const NutXuLy({
@@ -76,31 +88,31 @@ class _TrangThaiNut extends State<NutXuLy> {
     onPressed: _danggui
         ? null
         : () async {
-      setState(() => _danggui = true);
-      try {
-        await widget.onNhan();
-      } catch (loi) {
-        if (context.mounted) baoLoi(context, loi);
-      } finally {
-        if (mounted) setState(() => _danggui = false);
-      }
-    },
+            setState(() => _danggui = true);
+            try {
+              await widget.onNhan();
+            } catch (loi) {
+              if (context.mounted) baoLoi(context, loi);
+            } finally {
+              if (mounted) setState(() => _danggui = false);
+            }
+          },
     child: _danggui
         ? const SizedBox(
-      width: 20,
-      height: 20,
-      child: CircularProgressIndicator(strokeWidth: 2),
-    )
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
         : Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (widget.bieutuong != null) ...[
-          Icon(widget.bieutuong, size: 18),
-          const SizedBox(width: 8),
-        ],
-        Flexible(child: Text(widget.nhan, textAlign: TextAlign.center)),
-      ],
-    ),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.bieutuong != null) ...[
+                Icon(widget.bieutuong, size: 18),
+                const SizedBox(width: 8),
+              ],
+              Flexible(child: Text(widget.nhan, textAlign: TextAlign.center)),
+            ],
+          ),
   );
 }
 
@@ -145,11 +157,11 @@ class NhanTrangThai extends StatelessWidget {
 
 class TrangRong extends StatelessWidget {
   const TrangRong(
-      this.tieude,
-      this.mota, {
-        super.key,
-        this.bieutuong = Icons.restaurant_outlined,
-      });
+    this.tieude,
+    this.mota, {
+    super.key,
+    this.bieutuong = Icons.restaurant_outlined,
+  });
   final String tieude, mota;
   final IconData bieutuong;
   @override
@@ -218,15 +230,15 @@ class AnhMon extends StatefulWidget {
   final double height;
   static const duongdanmau = {
     'pho':
-    'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=80',
     'pizza':
-    'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80',
     'com':
-    'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=80',
     'ga':
-    'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=80',
     'nuoc':
-    'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=80',
   };
   @override
   State<AnhMon> createState() => _TrangThaiAnh();
@@ -270,12 +282,12 @@ class _TrangThaiAnh extends State<AnhMon> {
   Widget _hinh(String? url) => url == null
       ? _trong()
       : Image.network(
-    url,
-    width: widget.width,
-    height: widget.height,
-    fit: BoxFit.cover,
-    errorBuilder: (_, _, _) => _trong(),
-  );
+          url,
+          width: widget.width,
+          height: widget.height,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _trong(),
+        );
   Widget _trong() => Container(
     width: widget.width,
     height: widget.height,
@@ -289,25 +301,31 @@ class _TrangThaiAnh extends State<AnhMon> {
     child: _anh == null
         ? _hinh(AnhMon.duongdanmau[widget.anhmau])
         : StreamBuilder<Uint8List?>(
-      stream: _anh,
-      builder: (_, s) => s.hasError || s.data == null
-          ? _trong()
-          : Image.memory(
-        s.data!,
-        width: widget.width,
-        height: widget.height,
-        fit: BoxFit.cover,
-        cacheWidth: 960,
-        errorBuilder: (_, _, _) => _trong(),
-      ),
-    ),
+            stream: _anh,
+            builder: (_, s) => s.hasError || s.data == null
+                ? _trong()
+                : Image.memory(
+                    s.data!,
+                    width: widget.width,
+                    height: widget.height,
+                    fit: BoxFit.cover,
+                    cacheWidth: 960,
+                    errorBuilder: (_, _, _) => _trong(),
+                  ),
+          ),
   );
 }
 
 class TheQuan extends StatelessWidget {
-  const TheQuan({super.key, required this.quan, required this.onNhan});
+  const TheQuan({
+    super.key,
+    required this.quan,
+    required this.onNhan,
+    this.thongke,
+  });
   final QuanAn quan;
   final VoidCallback onNhan;
+  final ThongKeDanhGia? thongke;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
@@ -349,7 +367,9 @@ class TheQuan extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
+                    TomTatSaoQuan(thongke: thongke),
+                    const SizedBox(height: 6),
                     Text(
                       'Giao hàng ${tienViet(quan.phigiaohang)}',
                       style: const TextStyle(color: MauSac.cam, fontSize: 12),
@@ -368,4 +388,157 @@ class TheQuan extends StatelessWidget {
       ),
     ),
   );
+}
+
+String dinhDangSao(double sao) =>
+    sao == sao.roundToDouble() ? '${sao.toInt()}' : sao.toStringAsFixed(1);
+
+class HienThiSao extends StatelessWidget {
+  const HienThiSao({super.key, required this.sao, this.kichThuoc = 18});
+  final double sao;
+  final double kichThuoc;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 1; i <= 5; i++)
+        Icon(
+          sao >= i
+              ? Icons.star_rounded
+              : sao >= i - 0.5
+              ? Icons.star_half_rounded
+              : Icons.star_border_rounded,
+          color: const Color(0xFFF59E0B),
+          size: kichThuoc,
+        ),
+    ],
+  );
+}
+
+class TomTatSaoQuan extends StatelessWidget {
+  const TomTatSaoQuan({super.key, this.thongke});
+  final ThongKeDanhGia? thongke;
+
+  @override
+  Widget build(BuildContext context) {
+    final tk = thongke;
+    if (tk == null || !tk.codanhgia) {
+      return const Text(
+        'Chưa có đánh giá',
+        style: TextStyle(color: MauSac.chuphu, fontSize: 12),
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 17),
+        const SizedBox(width: 4),
+        Text(
+          tk.trungbinh.toStringAsFixed(1),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          '(${tk.soluot} đánh giá)',
+          style: const TextStyle(color: MauSac.chuphu, fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
+
+class DanhSachNhanXetQuan extends StatelessWidget {
+  const DanhSachNhanXetQuan({
+    super.key,
+    required this.danhgia,
+    this.tieude = 'Đánh giá & nhận xét về quán',
+  });
+  final List<DanhGia> danhgia;
+  final String tieude;
+
+  @override
+  Widget build(BuildContext context) {
+    final tk = ThongKeDanhGia.tuDanhSach(danhgia);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          tieude,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
+        ),
+        const SizedBox(height: 12),
+        TheTrang(
+          child: Row(
+            children: [
+              Text(
+                tk.codanhgia ? tk.trungbinh.toStringAsFixed(1) : '--',
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                  color: MauSac.cam,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HienThiSao(sao: tk.trungbinh, kichThuoc: 20),
+                    const SizedBox(height: 4),
+                    Text(
+                      tk.codanhgia
+                          ? 'Trung bình từ ${tk.soluot} đơn đã đánh giá'
+                          : 'Chưa có đánh giá nào cho quán này.',
+                      style: const TextStyle(
+                        color: MauSac.chuphu,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (final dg in danhgia)
+          TheTrang(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        dg.tenkhach,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    HienThiSao(sao: dg.sao, kichThuoc: 16),
+                    const SizedBox(width: 6),
+                    Text(
+                      dinhDangSao(dg.sao),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+                if (dg.nhanxet.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(dg.nhanxet),
+                ] else ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Không có nhận xét thêm.',
+                    style: TextStyle(color: MauSac.chuphu, fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }
