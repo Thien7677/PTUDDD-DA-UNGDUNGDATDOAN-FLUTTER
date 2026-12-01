@@ -26,13 +26,13 @@ Thiện — @Thien7677
 - Bản tổng hợp nằm trên nhánh integration/kiemtra-nhom-20261201, bắt đầu từ main của Vinh và gộp nhánh đánh giá của Thiện.
 - Đã giải quyết xung đột ở 7 file, giữ ảnh Firestore, công tắc nhận đơn, bản đồ, tọa độ và cả đánh giá. Không ghi đè C:\Flutter_CN\do_an và không thay đổi main.
 - Hướng dẫn mới của Thiện đã chuyển thành TXT trong tai_lieu/, bên ngoài do_an/.
-- flutter analyze --no-pub: không có lỗi trước khi thêm 2 ca kiểm tra doanh thu/thông báo.
+- flutter analyze --no-pub: không có lỗi; kiểm tra cuối đã bao gồm 2 ca bổ sung doanh thu/thông báo.
 - 42 kiểm tra Flutter của bản gộp đạt; thêm 2 kiểm tra doanh thu/thông báo đều đạt. Tổng: 44 kiểm tra đạt.
 - Firebase Emulator: 29 kiểm tra phân quyền, 60 kiểm tra đặt hàng/bản đồ/đánh giá và 23 kiểm tra ảnh đạt. Tổng: 112 kiểm tra đạt. Dữ liệu kiểm thử là cục bộ, không tạo đơn hay đánh giá lên Firebase thật.
 - Web build thành công. Đã mở giao diện, đăng nhập pho@example.com trên Firebase thật; ảnh quán đọc được, bản đồ tải được và tìm địa danh “Nhà hát Thành phố Hồ Chí Minh” có kết quả.
 - Trang quán thật hiển thị 195.000đ từ 2 đơn đã giao và thu COD tại thời điểm kiểm tra. Kiểm thử bổ sung xác nhận không cộng đơn đã giao nhưng chưa thu COD hoặc đơn hủy vào doanh thu thực nhận.
 - Không bật GPS thật, không thay vị trí quán, không lưu form sửa quán và không tạo đơn/nhận xét thật khi kiểm tra UI.
-- Android: đang kiểm tra build APK; kết quả sẽ được cập nhật sau khi hoàn tất. Chưa chạy tương tác trên điện thoại/máy ảo Android.
+- Android: flutter build apk --debug --no-pub --dart-define-from-file=cauhinh_firebase.json thành công. APK ở do_an/build/app/outputs/flutter-apk/app-debug.apk. Giữ Gradle 9.3.1 từ main của Vinh, build được với Flutter 3.41.5 và Java 21 trên máy này. Chưa chạy tương tác trên điện thoại/máy ảo Android.
 
 3. ĐIỂM CHƯA HOÀN TẤT TRÊN MÔI TRƯỜNG NHÓM
 

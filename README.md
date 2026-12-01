@@ -28,7 +28,7 @@ Chạy Android bằng Android Studio: mở toàn bộ thư mục `do_an` chứa 
 - Chủ quán bật/tạm dừng nhận đơn mới, tiếp tục xử lý đơn cũ, xác nhận giao và thu COD riêng, quản lý món/thông tin/ảnh quán.
 - Admin duyệt/khóa quán, quản lý trạng thái khách và xem đơn.
 - Dữ liệu thật dùng chung trên Firebase `no-ne-food`. Ảnh thật của 2 quán và 8 món mẫu đã lưu trong Firestore. Chọn ảnh từ thiết bị được nén JPEG tối đa 200 KB; giữ Spark, không cần bật Storage hay liên kết thanh toán.
-- Bản tổng hợp đạt 44 kiểm tra Flutter và 112 kiểm tra Firebase Emulator; Web build thành công. Bản đồ, tìm địa chỉ và doanh thu đã kiểm tra trực tiếp trên Web. Đánh giá chạy trên Emulator nhưng cần triển khai Rules gộp để hoạt động trên Firebase chung. Chưa chạy tương tác trên thiết bị Android.
+- Bản tổng hợp đạt 44 kiểm tra Flutter và 112 kiểm tra Firebase Emulator; Web và APK debug Android build thành công. Bản đồ, tìm địa chỉ và doanh thu đã kiểm tra trực tiếp trên Web. Đánh giá chạy trên Emulator nhưng cần triển khai Rules gộp để hoạt động trên Firebase chung. Chưa chạy tương tác trên thiết bị Android.
 
 ## Thiết kế và phần triển khai trước
 
