@@ -2,18 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'chude.dart';
+import 'logo_no_ne.dart';
 
 class KhungTaiKhoan extends StatelessWidget {
-  const KhungTaiKhoan({super.key, this.tieude, required this.noidung});
+  const KhungTaiKhoan({
+    super.key,
+    this.tieude,
+    required this.noidung,
+    this.canNoiDung = Alignment.topCenter,
+  });
   final String? tieude;
   final Widget noidung;
+  final Alignment canNoiDung;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: tieude == null ? null : AppBar(title: Text(tieude!)),
     body: SafeArea(
       child: Align(
-        alignment: Alignment.topCenter,
+        alignment: canNoiDung,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: SingleChildScrollView(
@@ -30,37 +37,22 @@ class DauThuongHieu extends StatelessWidget {
   const DauThuongHieu({
     super.key,
     required this.tieude,
-    required this.mota,
-    this.bieutuong = Icons.shopping_bag_outlined,
+    this.mota,
+    this.cangiualogo = false,
   });
   final String tieude;
-  final String mota;
-  final IconData bieutuong;
+  final String? mota;
+  final bool cangiualogo;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Container(
-        width: 64,
-        height: 64,
-        decoration: BoxDecoration(
-          color: MauSac.cam,
-          borderRadius: BorderRadius.circular(19),
-        ),
-        child: Icon(bieutuong, color: Colors.white, size: 30),
+      Align(
+        alignment: cangiualogo ? Alignment.center : Alignment.centerLeft,
+        child: LogoNoNe(chieuRong: cangiualogo ? 248 : 204),
       ),
       const SizedBox(height: 18),
-      const Text(
-        'No Nê.',
-        style: TextStyle(
-          fontSize: 36,
-          height: 1.1,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -1.2,
-        ),
-      ),
-      const SizedBox(height: 12),
       Text(
         tieude,
         style: const TextStyle(
@@ -69,15 +61,17 @@ class DauThuongHieu extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      const SizedBox(height: 12),
-      Text(
-        mota,
-        style: const TextStyle(
-          color: Color(0xFF706D63),
-          fontSize: 14,
-          height: 1.6,
+      if (mota case final mota?) ...[
+        const SizedBox(height: 12),
+        Text(
+          mota,
+          style: const TextStyle(
+            color: Color(0xFF706D63),
+            fontSize: 14,
+            height: 1.6,
+          ),
         ),
-      ),
+      ],
     ],
   );
 }

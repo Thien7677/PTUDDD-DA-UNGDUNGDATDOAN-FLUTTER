@@ -49,6 +49,7 @@ class _TrangThaiDangNhap extends State<TrangDangNhap> {
 
   @override
   Widget build(BuildContext context) => KhungTaiKhoan(
+    canNoiDung: const Alignment(0, -0.72),
     noidung: AutofillGroup(
       child: Form(
         key: _khoabieumau,
@@ -58,8 +59,7 @@ class _TrangThaiDangNhap extends State<TrangDangNhap> {
             const SizedBox(height: 30),
             const DauThuongHieu(
               tieude: 'Đăng nhập để bữa ngon\nluôn trong tầm tay.',
-              mota:
-                  'Lưu địa chỉ, xem đơn của bạn và đánh giá\nnhững bữa ăn đã nhận.',
+              cangiualogo: true,
             ),
             const SizedBox(height: 30),
             OThongTin(

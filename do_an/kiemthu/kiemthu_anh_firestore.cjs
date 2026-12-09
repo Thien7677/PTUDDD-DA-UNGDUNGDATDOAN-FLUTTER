@@ -6,7 +6,7 @@ for(const h of [host,auth])if(!h||!/^(127\.0\.0\.1|localhost):/.test(h))throw Er
 const db=`http://${host}/v1/projects/demo-no-ne/databases/(default)/documents`;
 const ten=p=>'projects/demo-no-ne/databases/(default)/documents/'+p;
 let dat=0;
-function gt(v){if(typeof v==='boolean')return{booleanValue:v};if(typeof v==='number')return{integerValue:String(v)};return{stringValue:v};}
+function gt(v){if(Array.isArray(v))return{arrayValue:{values:v.map(gt)}};if(v&&typeof v==='object')return{mapValue:{fields:fields(v)}};if(typeof v==='boolean')return{booleanValue:v};if(typeof v==='number')return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return{stringValue:v};}
 const fields=d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,gt(v)]));
 async function goi(url,token,body){const r=await fetch(url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});return{ma:r.status,d:await r.json()};}
 async function tk(n){const email='anh-'+n+'-'+Date.now()+'@example.com';const r=await goi(`http://${auth}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo`,null,{email,password:'ThuAnh123!',returnSecureToken:true});assert.equal(r.ma,200);return{uid:r.d.localId,email,token:r.d.idToken};}

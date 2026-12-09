@@ -7,6 +7,7 @@ import 'kho_taikhoan.dart';
 import '../mohinh/anh_quan.dart';
 import 'dichvu_anh_firestore.dart';
 import '../mohinh/toado.dart';
+import '../mohinh/giao_hang.dart';
 
 class DichVuBanHang implements KhoBanHang {
   FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -190,12 +191,29 @@ class DichVuBanHang implements KhoBanHang {
         KiemTraDuLieu.diachi(diachi) != null) {
       throw const LoiTaiKhoan('Kiểm tra thông tin người nhận.');
     }
-    if (toado != null && !ToaDo.hopLe(toado.vido, toado.kinhdo)) {
+    if (toado == null || !ToaDo.hopLe(toado.vido, toado.kinhdo)) {
       throw const LoiTaiKhoan('Điểm giao hàng trên bản đồ không hợp lệ.');
     }
     // Giữ cùng ID khi bấm lại để tránh tạo hai đơn nếu phản hồi mạng bị mất.
     final ref = _db.collection('donhang').doc('${hoso.manguoidung}_$maxacnhan');
     final quan = gio.quan!;
+    if ((await ref.get()).exists) return ref.id;
+    if (quan.toado == null) {
+      throw const LoiTaiKhoan('Quán chưa cập nhật vị trí trên bản đồ.');
+    }
+    final baophi = GiaoHang.giua(quan.toado!, toado);
+    // Firebase xác minh phép tính tọa độ trước; đơn đối chiếu toàn bộ báo phí.
+    await _db.collection('phigiaohang').doc(ref.id).set({
+      'quanid': quan.id,
+      'khachid': hoso.manguoidung,
+      ...toado.dulieu,
+      'vidoquan': quan.vido,
+      'kinhdoquan': quan.kinhdo,
+      'diachiquan': quan.diachi,
+      'khoangcachmet': baophi.khoangcachmet,
+      'sophutdukien': baophi.sophutdukien,
+      'phigiaohang': baophi.phigiaohang,
+    });
     final dong = List<DongGioHang>.of(gio.dong);
     await _db.runTransaction((gd) async {
       final dacodon = await gd.get(ref);
@@ -206,12 +224,14 @@ class DichVuBanHang implements KhoBanHang {
           q.data()!['dangmocua'] == false) {
         throw const LoiTaiKhoan('Quán hiện chưa nhận đơn.');
       }
-      final phihientai = (q.data()!['phigiaohang'] as num?)?.toInt() ?? 15000;
-      if (phihientai != quan.phigiaohang) {
+      final vitriquan = ToaDo.tuDuLieu(q.data()!);
+      if (vitriquan == null || vitriquan != quan.toado) {
         throw const LoiTaiKhoan(
-          'Phí giao hàng đã thay đổi. Mở lại quán để cập nhật giỏ.',
+          'Vị trí quán thiếu hoặc đã thay đổi. Mở lại quán để cập nhật giỏ.',
         );
       }
+      final giaohang = GiaoHang.giua(vitriquan, toado);
+      final phihientai = giaohang.phigiaohang;
       for (final d in dong) {
         final m = await gd.get(
           _db
@@ -228,6 +248,21 @@ class DichVuBanHang implements KhoBanHang {
             'Món hoặc giá đã thay đổi. Xóa giỏ và chọn lại món để kiểm tra giá mới.',
           );
         }
+        final hientai = MonAn.tuDuLieu(quan.id, d.mon.id, m.data()!);
+        if (hientai.nhom == 'Món phụ' ||
+            d.monphu.any(
+              (p) => !hientai.monphu.any(
+                (m) =>
+                    m.id == p.id &&
+                    m.ten == p.ten &&
+                    m.gia == p.gia &&
+                    m.dangban,
+              ),
+            )) {
+          throw const LoiTaiKhoan(
+            'Món phụ hoặc giá đã thay đổi. Vui lòng chọn lại món.',
+          );
+        }
       }
       gd.set(ref, {
         'quanid': quan.id,
@@ -236,10 +271,15 @@ class DichVuBanHang implements KhoBanHang {
         'nguoinhan': nguoinhan.trim(),
         'sodienthoai': KiemTraDuLieu.chuanHoaSoDienThoai(sodienthoai),
         'diachi': diachi.trim(),
-        ...?toado?.dulieu,
+        ...toado.dulieu,
+        'vidoquan': vitriquan.vido,
+        'kinhdoquan': vitriquan.kinhdo,
+        'diachiquan': q.data()!['diachi'],
+        'khoangcachmet': giaohang.khoangcachmet,
+        'sophutdukien': giaohang.sophutdukien,
         'ghichu': ghichu.trim(),
         'cacmon': dong.map((d) => d.dulieu).toList(),
-        'mamon': dong.map((d) => d.mon.id).toList(),
+        'mamon': dong.map((d) => d.id).toList(),
         'tienmon': dong.fold<int>(0, (s, d) => s + d.thanhtien),
         'phigiaohang': phihientai,
         'tongtien': dong.fold<int>(0, (s, d) => s + d.thanhtien) + phihientai,

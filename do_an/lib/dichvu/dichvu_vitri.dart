@@ -13,7 +13,7 @@ enum TrangThaiViTri {
 
 class KetQuaViTri {
   const KetQuaViTri.thanhcong(ToaDo this.toado)
-      : trangthai = TrangThaiViTri.thanhcong;
+    : trangthai = TrangThaiViTri.thanhcong;
   const KetQuaViTri.that(this.trangthai) : toado = null;
   final TrangThaiViTri trangthai;
   final ToaDo? toado;
@@ -22,20 +22,20 @@ class KetQuaViTri {
   /// Cần nút mở cài đặt hệ thống để người dùng tự bật lại.
   bool get canMoCaiDat =>
       trangthai == TrangThaiViTri.tuchoivinhvien ||
-          trangthai == TrangThaiViTri.tatdinhvi;
+      trangthai == TrangThaiViTri.tatdinhvi;
 
   String? get thongbao => switch (trangthai) {
     TrangThaiViTri.thanhcong => null,
     TrangThaiViTri.tuchoiquyen =>
-    'Bạn đã từ chối quyền vị trí. Bạn vẫn có thể chạm vào bản đồ để chọn điểm giao hoặc nhập địa chỉ bằng tay.',
+      'Bạn đã từ chối quyền vị trí. Bạn vẫn có thể chạm vào bản đồ để chọn điểm giao hoặc nhập địa chỉ bằng tay.',
     TrangThaiViTri.tuchoivinhvien =>
-    'Quyền vị trí đang bị chặn. Hãy bật lại trong Cài đặt, hoặc chạm vào bản đồ để chọn điểm giao.',
+      'Quyền vị trí đang bị chặn. Hãy bật lại trong Cài đặt, hoặc chạm vào bản đồ để chọn điểm giao.',
     TrangThaiViTri.tatdinhvi =>
-    'Định vị trên thiết bị đang tắt. Hãy bật GPS, hoặc chạm vào bản đồ để chọn điểm giao.',
+      'Định vị trên thiết bị đang tắt. Hãy bật GPS, hoặc chạm vào bản đồ để chọn điểm giao.',
     TrangThaiViTri.hethan =>
-    'Chưa xác định được vị trí (quá thời gian chờ). Hãy thử lại hoặc chạm vào bản đồ.',
+      'Chưa xác định được vị trí (quá thời gian chờ). Hãy thử lại hoặc chạm vào bản đồ.',
     TrangThaiViTri.loi =>
-    'Không lấy được vị trí hiện tại. Hãy chạm vào bản đồ để chọn điểm giao.',
+      'Không lấy được vị trí hiện tại. Hãy chạm vào bản đồ để chọn điểm giao.',
   };
 }
 

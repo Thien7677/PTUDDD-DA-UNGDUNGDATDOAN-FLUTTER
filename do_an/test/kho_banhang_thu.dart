@@ -4,6 +4,23 @@ import 'package:do_an/mohinh/ban_hang.dart';
 import 'package:do_an/mohinh/hoso_nguoidung.dart';
 import 'package:do_an/mohinh/anh_quan.dart';
 import 'package:do_an/mohinh/toado.dart';
+import 'package:do_an/dichvu/dichvu_vitri.dart';
+import 'package:do_an/mohinh/giao_hang.dart';
+
+class ViTriThu implements DichVuViTri {
+  KetQuaViTri ketqua = const KetQuaViTri.thanhcong(ToaDo.tamHCM);
+  int solanlay = 0, solanmocaidat = 0;
+  @override
+  Future<KetQuaViTri> layViTriHienTai() async {
+    solanlay++;
+    return ketqua;
+  }
+
+  @override
+  Future<void> moCaiDat(KetQuaViTri ketqua) async {
+    solanmocaidat++;
+  }
+}
 
 const quanThu = QuanAn(
   id: 'chuquan',
@@ -12,6 +29,8 @@ const quanThu = QuanAn(
   sodienthoai: '0901234567',
   trangthai: 'hoatdong',
   anhmau: '',
+  vido: 10.7769,
+  kinhdo: 106.7009,
 );
 const monThu = MonAn(
   id: 'phobo',
@@ -116,6 +135,8 @@ class KhoBanHangThu implements KhoBanHang {
       'dangmocua': q.dangmocua,
       'anhmau': q.anhmau,
       'duongdananh': q.duongdananh,
+      'danhmuc': q.danhmuc,
+      if (q.toado != null) ...q.toado!.dulieu,
       ...dulieu,
     });
     cacquan = [moi, ...cacquan.skip(1)];
@@ -133,6 +154,10 @@ class KhoBanHangThu implements KhoBanHang {
     required String ghichu,
     ToaDo? toado,
   }) async {
+    if (toado == null || gio.quan?.toado == null) {
+      throw const FormatException('Chọn điểm giao hàng trên bản đồ.');
+    }
+    final giaohang = GiaoHang.giua(gio.quan!.toado!, toado);
     solandat++;
     toadodagui = toado;
     cacdon.add(
@@ -146,13 +171,18 @@ class KhoBanHangThu implements KhoBanHang {
         diachi: diachi,
         cacmon: gio.dong.map((d) => d.dulieu).toList(),
         tienmon: gio.tienmon,
-        phigiaohang: gio.quan!.phigiaohang,
-        tongtien: gio.tienmon + gio.quan!.phigiaohang,
+        phigiaohang: giaohang.phigiaohang,
+        tongtien: gio.tienmon + giaohang.phigiaohang,
+        khoangcachmet: giaohang.khoangcachmet,
+        sophutdukien: giaohang.sophutdukien,
+        vidoquan: gio.quan!.vido,
+        kinhdoquan: gio.quan!.kinhdo,
+        diachiquan: gio.quan!.diachi,
         trangthai: 'choxacnhan',
         trangthaithanhtoan: 'chuathanhtoan',
         ghichu: ghichu,
-        vido: toado?.vido,
-        kinhdo: toado?.kinhdo,
+        vido: toado.vido,
+        kinhdo: toado.kinhdo,
       ),
     );
     _don.add(List.of(cacdon));

@@ -17,6 +17,18 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
+    final cache = await t.runAsync(
+      () => Directory('build/anh_giaodien/bo_nho_dem').create(recursive: true),
+    );
+    const kenhCache = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger = t.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(kenhCache, (goi) async {
+      if (goi.method == 'getApplicationCacheDirectory') {
+        return cache!.absolute.path;
+      }
+      throw MissingPluginException(goi.method);
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(kenhCache, null));
     await t.runAsync(() async {
       final cfg =
           jsonDecode(
@@ -113,7 +125,12 @@ void main() {
       await t.pumpWidget(
         RepaintBoundary(
           key: khoa,
-          child: UngDungNoNe(key: ValueKey(loai), kho: auth, banhang: db),
+          child: UngDungNoNe(
+            key: ValueKey(loai),
+            kho: auth,
+            banhang: db,
+            vitri: ViTriThu(),
+          ),
         ),
       );
       await t.pumpAndSettle();

@@ -178,8 +178,9 @@ class DichVuTaiKhoan extends KhoTaiKhoan {
         'sodienthoai': KiemTraDuLieu.chuanHoaSoDienThoai(dulieu.sodienthoai),
         'mota': dulieu.mota.trim(),
         'trangthai': 'choduyet',
-        'phigiaohang': 15000,
+        'phigiaohang': 10000,
         'dangmocua': true,
+        'danhmuc': ['Món Việt'],
         'ngaytao': FieldValue.serverTimestamp(),
       });
     }

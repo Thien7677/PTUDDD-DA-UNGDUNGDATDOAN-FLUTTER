@@ -49,6 +49,7 @@ cauhinh_firebase.nhom.json là cấu hình Firebase client dùng chung cho Andro
 4. Quán xác nhận đã thu COD riêng. Xác nhận đã nhận/giao hàng không tự đổi trạng thái tiền.
 5. Chủ quán thêm/sửa món và ảnh thật; bật hoặc tạm dừng nhận đơn ở trang Đơn hàng. Tạm dừng chỉ ngăn đơn mới, đơn cũ vẫn xử lý bình thường.
 6. Admin duyệt Pizza Nhà Mình; khách thấy quán sau khi được duyệt. Nếu đã được duyệt trong lần thử trước, dùng dữ liệu/trạng thái hiện có.
+7. Admin tạm khóa một quán khi có đơn đang chuẩn bị. Quán chuyển sang màn Đơn đang xử lý và vẫn giao, xác nhận thu COD cho đơn cũ. Khách không thể đặt đơn mới tại quán cho đến khi admin mở khóa.
 
 Một giỏ thuộc một quán. Tối đa 4 món khác nhau trong một đơn và 20 phần mỗi món; Firestore Rules kiểm tra giá, phí, tổng tiền và quyền cập nhật tại máy chủ.
 
@@ -65,6 +66,22 @@ Việc sửa dữ liệu/Rules trong Console ảnh hưởng Firebase chung của
 - Ảnh của 2 quán và 8 món mẫu đã được lưu trong Firestore. Chủ quán chọn ảnh từ thiết bị để thay ảnh quán/món; ảnh được nén JPEG tối đa 200 KB, không cần bật Storage hoặc liên kết thanh toán.
 - Android đã được đăng ký Firebase với package com.example.do_an. Lấy cấu hình nhóm mới, chọn thiết bị Android và xem HUONG_DAN_ANDROID_VA_ANH.txt để chạy hoặc tạo APK.
 - Đã có bản đồ, tìm địa chỉ, chọn điểm giao và đánh giá sau đơn đã giao. Rules đã gộp và triển khai, ảnh thật và đánh giá dùng chung Firebase. Xem LOI_VA_BO_SUNG_DANH_GIA.txt về trạng thái tải/lỗi và điều kiện gửi.
+
+CẬP NHẬT GIAO HÀNG THEO VỊ TRÍ
+- Danh sách quán xếp gần khách trước, hiển thị sao/khoảng cách/phút dự kiến. Không còn giới hạn chỉ hiện quán trong 5 km; quán cần có tọa độ hợp lệ.
+- Điểm giao được lấy ban đầu từ GPS của khách và có thể đổi trên bản đồ. Bản đồ xác nhận/chi tiết đơn hiển thị cả quán và điểm giao. Địa chỉ chữ vẫn cần kiểm tra và nhập đủ số nhà/ngõ.
+- Ship 10.000đ trong 5 km. Phần km vượt làm tròn lên và cộng 5.000đ/km: 5,2 km = 15.000đ; 6,2 km = 20.000đ. Khoảng cách Haversine đường chim bay, làm tròn tới mét; chưa dùng quãng đường xe chạy.
+- Thời gian dự kiến = 15 phút chuẩn bị + thời gian di chuyển giả định 20 km/h, làm tròn lên theo phút. Đây là ước tính tổng thời gian, không phải GPS tài xế hoặc đếm ngược cam kết.
+- Đơn mới lưu tọa độ/địa chỉ quán, điểm giao, khoảng cách và phút dự kiến. Mã hiển thị NN-... lấy từ SHA-256 của ID đơn, giúp tránh trùng mã rút gọn của các đơn mẫu. Các số tiền của đơn cũ được giữ nguyên; đơn cũ thiếu dữ liệu ước tính được ghi rõ trên giao diện.
+- Firestore có thêm collection phigiaohang, cùng ID với đơn. App ghi báo phí trước, Rules kiểm tra tọa độ/ship/phút; khi tạo đơn Rules đối chiếu báo phí với đơn và vị trí quán hiện tại. Chỉ khách sở hữu được đọc/sửa báo phí; sau khi có đơn thì không sửa được. Cách này giữ kiểm tra ở máy chủ mà vẫn đủ ngân sách Rules cho 4 dòng món, mỗi dòng chọn 5 món phụ.
+- Khi chuyển máy/nhánh cần dùng cả mã Flutter, pubspec.yaml/pubspec.lock và firestore.rules mới. Firebase no-ne-food đã triển khai Rules mới; bản app cũ chưa có báo phí sẽ không tạo được đơn mới. Không mở quyền read/write toàn bộ để xử lý lỗi 403.
+- Kiểm chứng: 61 kiểm thử Flutter và 125 kiểm tra Rules Firebase đạt; APK Android đã build từ project Desktop. Ghi chú nằm ngoài do_an theo quy ước của nhóm.
+
+CẬP NHẬT KHÓA QUÁN VÀ GHIM BẢN ĐỒ
+- Quán bị tạm khóa chỉ thấy mục Đơn hàng và Tài khoản. Màn Đơn đang xử lý hiển thị đơn còn phải giao hoặc xác nhận thu COD.
+- Ghim hình nhà màu cam là điểm giao của khách. Ghim hình cửa hàng màu xanh là vị trí quán.
+- Kiểm thử bản này: 66 ca Flutter và 128 ca trên Firebase Emulator đạt. Luồng đặt lại mật khẩu qua email thật cần kiểm tra riêng.
+- Hạn chế đã thống nhất: thông báo trong app có thể bị bỏ sót trong 3 giây đầu. Khi cùng một món chính chia thành nhiều dòng với các lựa chọn món phụ khác nhau, giao diện chặn quá 20 phần nhưng Firestore mới kiểm tra giới hạn theo từng dòng.
 
 7. Làm tiếp bằng nhánh riêng
 

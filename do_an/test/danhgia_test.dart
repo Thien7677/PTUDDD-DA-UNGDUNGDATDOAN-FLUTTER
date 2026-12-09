@@ -88,7 +88,11 @@ void main() {
     (t) async {
       final kho = KhoBanHangThu()..cacdon.add(_donMau('don1'));
       await t.pumpWidget(
-        UngDungNoNe(kho: taikhoan(LoaiTaiKhoan.khachhang), banhang: kho),
+        UngDungNoNe(
+          vitri: ViTriThu(),
+          kho: taikhoan(LoaiTaiKhoan.khachhang),
+          banhang: kho,
+        ),
       );
       await t.pumpAndSettle();
 
@@ -105,10 +109,7 @@ void main() {
       expect(find.text('Vui lòng chọn số sao từ 1 đến 5.'), findsOneWidget);
 
       await nhan(t, find.text('4.5'));
-      await t.enterText(
-        find.byType(TextField),
-        'Phở nóng hổi, giao nhanh.',
-      );
+      await t.enterText(find.byType(TextField), 'Phở nóng hổi, giao nhanh.');
       await nhan(t, find.text('Gửi đánh giá'));
 
       expect(kho.cacdanhgia.length, 1);
@@ -147,7 +148,11 @@ void main() {
       final kho = KhoBanHangThu()
         ..cacdon.add(_donMau('don2', trangthai: 'dagiao'));
       await t.pumpWidget(
-        UngDungNoNe(kho: taikhoan(LoaiTaiKhoan.khachhang), banhang: kho),
+        UngDungNoNe(
+          vitri: ViTriThu(),
+          kho: taikhoan(LoaiTaiKhoan.khachhang),
+          banhang: kho,
+        ),
       );
       await t.pumpAndSettle();
 
@@ -163,7 +168,11 @@ void main() {
 
       await t.pumpWidget(const SizedBox());
       await t.pumpWidget(
-        UngDungNoNe(kho: taikhoan(LoaiTaiKhoan.chuquan), banhang: kho),
+        UngDungNoNe(
+          vitri: ViTriThu(),
+          kho: taikhoan(LoaiTaiKhoan.chuquan),
+          banhang: kho,
+        ),
       );
       await t.pumpAndSettle();
       await nhan(t, find.text('Quán ăn'));

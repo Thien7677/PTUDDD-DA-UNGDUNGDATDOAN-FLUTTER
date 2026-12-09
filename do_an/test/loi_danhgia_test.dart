@@ -72,7 +72,11 @@ void main() {
   ) async {
     final kho = KhoDanhGiaLoi();
     await t.pumpWidget(
-      UngDungNoNe(kho: taikhoan(LoaiTaiKhoan.chuquan), banhang: kho),
+      UngDungNoNe(
+        vitri: ViTriThu(),
+        kho: taikhoan(LoaiTaiKhoan.chuquan),
+        banhang: kho,
+      ),
     );
     await t.pumpAndSettle();
     await nhan(t, find.text('Quán ăn'));
@@ -91,7 +95,11 @@ void main() {
   ) async {
     final kho = KhoDanhGiaLoi();
     await t.pumpWidget(
-      UngDungNoNe(kho: taikhoan(LoaiTaiKhoan.khachhang), banhang: kho),
+      UngDungNoNe(
+        vitri: ViTriThu(),
+        kho: taikhoan(LoaiTaiKhoan.khachhang),
+        banhang: kho,
+      ),
     );
     await t.pumpAndSettle();
     await cuonToi(t, 'Phở Hà Nội');

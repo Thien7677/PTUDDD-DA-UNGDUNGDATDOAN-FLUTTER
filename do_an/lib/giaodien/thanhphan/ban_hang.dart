@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import '../../mohinh/toado.dart';
+import '../../mohinh/giao_hang.dart';
 import '../../dichvu/kho_taikhoan.dart';
 import '../../mohinh/ban_hang.dart';
 import 'chude.dart';
@@ -138,9 +140,10 @@ class TheTrang extends StatelessWidget {
 }
 
 class NhanTrangThai extends StatelessWidget {
-  const NhanTrangThai(this.nhan, {super.key, this.xanh = false});
+  const NhanTrangThai(this.nhan, {super.key, this.xanh = false, this.maxLines});
   final String nhan;
   final bool xanh;
+  final int? maxLines;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -150,6 +153,8 @@ class NhanTrangThai extends StatelessWidget {
     ),
     child: Text(
       nhan,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
       style: TextStyle(fontSize: 12, color: xanh ? MauSac.xanh : MauSac.cam),
     ),
   );
@@ -323,8 +328,13 @@ class TheQuan extends StatelessWidget {
     required this.onNhan,
     this.thongke,
     this.danhgiasansang = true,
+    this.vitrikhach,
   });
   final QuanAn quan;
+  final ToaDo? vitrikhach;
+  GiaoHang? get giaohang => vitrikhach != null && quan.toado != null
+      ? GiaoHang.giua(quan.toado!, vitrikhach!)
+      : null;
   final VoidCallback onNhan;
   final ThongKeDanhGia? thongke;
   final bool danhgiasansang;
@@ -370,10 +380,35 @@ class TheQuan extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    if (danhgiasansang) TomTatSaoQuan(thongke: thongke),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (danhgiasansang) TomTatSaoQuan(thongke: thongke),
+                        if (giaohang != null) ...[
+                          Text(
+                            giaohang!.nhankhoangcach,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: MauSac.chuphu,
+                            ),
+                          ),
+                          Text(
+                            '~ ${giaohang!.sophutdukien} phút',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: MauSac.chuphu,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     const SizedBox(height: 6),
                     Text(
-                      'Giao hàng ${tienViet(quan.phigiaohang)}',
+                      giaohang == null
+                          ? 'Giao hàng từ 10.000đ'
+                          : 'Giao hàng ${tienViet(giaohang!.phigiaohang)}',
                       style: const TextStyle(color: MauSac.cam, fontSize: 12),
                     ),
                     const SizedBox(height: 5),

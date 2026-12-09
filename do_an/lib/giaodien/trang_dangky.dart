@@ -120,9 +120,6 @@ class _TrangThaiDangKy extends State<TrangDangKy> {
                 mota: _laChuQuan
                     ? 'Tạo tài khoản chủ quán và gửi thông tin nhà hàng để được duyệt.'
                     : 'Tạo tài khoản để đặt món. Bạn có thể thêm tên hiển thị và địa chỉ sau trong hồ sơ cá nhân.',
-                bieutuong: _laChuQuan
-                    ? Icons.storefront_outlined
-                    : Icons.person_outline,
               ),
               const SizedBox(height: 24),
               if (_laChuQuan) ...[

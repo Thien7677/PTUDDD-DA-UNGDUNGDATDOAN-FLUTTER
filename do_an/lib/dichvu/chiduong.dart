@@ -18,7 +18,7 @@ abstract final class ChiDuong {
     try {
       final uri = duongDan(den, tu: tu);
       return await (molienket ??
-              (u) => launchUrl(u, mode: LaunchMode.externalApplication))(uri);
+          (u) => launchUrl(u, mode: LaunchMode.externalApplication))(uri);
     } catch (_) {
       return false;
     }

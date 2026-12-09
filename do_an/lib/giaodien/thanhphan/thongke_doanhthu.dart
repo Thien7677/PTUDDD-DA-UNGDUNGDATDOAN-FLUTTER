@@ -3,13 +3,15 @@ import '../../mohinh/ban_hang.dart';
 import 'ban_hang.dart';
 import 'chude.dart';
 
-enum _KyThongKe { homNay, bayNgay, tatCa }
+enum _KyThongKe { homNay, ngay, thang, bayNgay, tatCa }
+
+bool thuocKhoangThongKe(DateTime? ngay, DateTime dau, DateTime cuoi) =>
+    ngay != null &&
+    !ngay.toLocal().isBefore(dau) &&
+    ngay.toLocal().isBefore(cuoi);
 
 class ThongKeDoanhThuQuan extends StatefulWidget {
-  const ThongKeDoanhThuQuan({
-    super.key,
-    required this.luongDon,
-  });
+  const ThongKeDoanhThuQuan({super.key, required this.luongDon});
 
   /// Truyền stream danh sách đơn hàng của quán (VD: kho.theoDoiDonQuan(uid))
   final Stream<List<DonHang>> luongDon;
@@ -20,18 +22,104 @@ class ThongKeDoanhThuQuan extends StatefulWidget {
 
 class _TrangThaiThongKeDoanhThuQuan extends State<ThongKeDoanhThuQuan> {
   _KyThongKe _ky = _KyThongKe.tatCa;
+  DateTime _ngay = DateTime.now();
+  DateTime _thang = DateTime.now();
+
+  Future<void> _chonNgay() async {
+    final chon = await showDatePicker(
+      context: context,
+      initialDate: _ngay,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100, 12, 31),
+      helpText: 'Chọn ngày thống kê',
+      confirmText: 'Xem thống kê',
+      cancelText: 'Hủy',
+    );
+    if (chon != null && mounted) setState(() => _ngay = chon);
+  }
+
+  Future<void> _chonThang() async {
+    var nam = _thang.year, thang = _thang.month;
+    final chon = await showDialog<DateTime>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, thaydoi) => AlertDialog(
+          title: const Text('Chọn tháng thống kê'),
+          content: Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  initialValue: thang,
+                  decoration: const InputDecoration(labelText: 'Tháng'),
+                  items: [
+                    for (var i = 1; i <= 12; i++)
+                      DropdownMenuItem(value: i, child: Text('$i')),
+                  ],
+                  onChanged: (v) => thaydoi(() => thang = v!),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  initialValue: nam,
+                  decoration: const InputDecoration(labelText: 'Năm'),
+                  items: [
+                    for (var i = 2020; i <= 2100; i++)
+                      DropdownMenuItem(value: i, child: Text('$i')),
+                  ],
+                  onChanged: (v) => thaydoi(() => nam = v!),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Hủy'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, DateTime(nam, thang)),
+              child: const Text('Xem thống kê'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chon != null && mounted) setState(() => _thang = chon);
+  }
 
   bool _thuocKy(DonHang don, DateTime bayGio) {
     if (_ky == _KyThongKe.tatCa) return true;
-    final ngay = don.ngaytao;
-    if (ngay == null) return false;
     final dauHomNay = DateTime(bayGio.year, bayGio.month, bayGio.day);
+    if (_ky == _KyThongKe.ngay) {
+      final dau = DateTime(_ngay.year, _ngay.month, _ngay.day);
+      return thuocKhoangThongKe(
+        don.ngaytao,
+        dau,
+        DateTime(dau.year, dau.month, dau.day + 1),
+      );
+    }
+    if (_ky == _KyThongKe.thang) {
+      return thuocKhoangThongKe(
+        don.ngaytao,
+        DateTime(_thang.year, _thang.month),
+        DateTime(_thang.year, _thang.month + 1),
+      );
+    }
     if (_ky == _KyThongKe.homNay) {
-      return !ngay.isBefore(dauHomNay);
+      return thuocKhoangThongKe(
+        don.ngaytao,
+        dauHomNay,
+        DateTime(bayGio.year, bayGio.month, bayGio.day + 1),
+      );
     }
     // 7 ngày gần nhất (tính cả hôm nay)
     final dau7Ngay = dauHomNay.subtract(const Duration(days: 6));
-    return !ngay.isBefore(dau7Ngay);
+    return thuocKhoangThongKe(
+      don.ngaytao,
+      dau7Ngay,
+      DateTime(bayGio.year, bayGio.month, bayGio.day + 1),
+    );
   }
 
   @override
@@ -49,21 +137,29 @@ class _TrangThaiThongKeDoanhThuQuan extends State<ThongKeDoanhThuQuan> {
 
         // Đơn đang xử lý (chờ xác nhận, đang chuẩn bị, đang giao)
         final donDangXuLy = dsDon
-            .where((d) =>
-        d.trangthai == 'choxacnhan' ||
-            d.trangthai == 'dangchuanbi' ||
-            d.trangthai == 'danggiao')
+            .where(
+              (d) =>
+                  d.trangthai == 'choxacnhan' ||
+                  d.trangthai == 'dangchuanbi' ||
+                  d.trangthai == 'danggiao',
+            )
             .toList();
 
         final donHuy = dsDon.where((d) => d.trangthai == 'dahuy').toList();
 
         // Doanh thu thực nhận (tổng tiền hoặc tiền món tùy cách tính của quán)
-        final tongDoanhThu =
-        donHoanTat.fold<int>(0, (tong, d) => tong + d.tongtien);
-        final doanhThuTienMon =
-        donHoanTat.fold<int>(0, (tong, d) => tong + d.tienmon);
-        final doanhThuDuKien =
-        donDangXuLy.fold<int>(0, (tong, d) => tong + d.tongtien);
+        final tongDoanhThu = donHoanTat.fold<int>(
+          0,
+          (tong, d) => tong + d.tongtien,
+        );
+        final doanhThuTienMon = donHoanTat.fold<int>(
+          0,
+          (tong, d) => tong + d.tienmon,
+        );
+        final doanhThuDuKien = donDangXuLy.fold<int>(
+          0,
+          (tong, d) => tong + d.tongtien,
+        );
 
         // Thống kê món bán chạy từ các đơn đã hoàn tất
         final Map<String, int> soLuongTheoMon = {};
@@ -72,7 +168,7 @@ class _TrangThaiThongKeDoanhThuQuan extends State<ThongKeDoanhThuQuan> {
           for (final m in don.cacmon) {
             final ten = (m['tenmon'] ?? '').toString();
             final sl = (m['soluong'] as num?)?.toInt() ?? 0;
-            final gia = (m['gia'] as num?)?.toInt() ?? 0;
+            final gia = giaDongDon(m);
             if (ten.isEmpty) continue;
             soLuongTheoMon[ten] = (soLuongTheoMon[ten] ?? 0) + sl;
             doanhThuTheoMon[ten] = (doanhThuTheoMon[ten] ?? 0) + (gia * sl);
@@ -85,14 +181,46 @@ class _TrangThaiThongKeDoanhThuQuan extends State<ThongKeDoanhThuQuan> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Bộ lọc thời gian
-            SegmentedButton<_KyThongKe>(
-              segments: const [
-                ButtonSegment(value: _KyThongKe.homNay, label: Text('Hôm nay')),
-                ButtonSegment(value: _KyThongKe.bayNgay, label: Text('7 ngày')),
-                ButtonSegment(value: _KyThongKe.tatCa, label: Text('Tất cả')),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final muc in <_KyThongKe, String>{
+                  _KyThongKe.homNay: 'Hôm nay',
+                  _KyThongKe.ngay: 'Theo ngày',
+                  _KyThongKe.thang: 'Theo tháng',
+                  _KyThongKe.bayNgay: '7 ngày',
+                  _KyThongKe.tatCa: 'Tất cả',
+                }.entries)
+                  ChoiceChip(
+                    label: Text(muc.value),
+                    selected: _ky == muc.key,
+                    onSelected: (_) => setState(() => _ky = muc.key),
+                  ),
               ],
-              selected: {_ky},
-              onSelectionChanged: (chon) => setState(() => _ky = chon.first),
+            ),
+            if (_ky == _KyThongKe.ngay)
+              OutlinedButton.icon(
+                onPressed: _chonNgay,
+                icon: const Icon(Icons.calendar_today_outlined),
+                label: Text(
+                  'Chọn ngày: ${_ngay.day.toString().padLeft(2, '0')}/${_ngay.month.toString().padLeft(2, '0')}/${_ngay.year}',
+                ),
+              ),
+            if (_ky == _KyThongKe.thang)
+              OutlinedButton.icon(
+                onPressed: _chonThang,
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(
+                  'Chọn tháng: ${_thang.month.toString().padLeft(2, '0')}/${_thang.year}',
+                ),
+              ),
+            const Text(
+              'Thống kê theo ngày đặt đơn. Thu nhập chỉ cộng đơn đã giao và thu COD.',
+              style: TextStyle(fontSize: 12, color: MauSac.chuphu),
+            ),
+            Text(
+              'Tổng số đơn trong kỳ: ${dsDon.length}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
 
@@ -107,7 +235,7 @@ class _TrangThaiThongKeDoanhThuQuan extends State<ThongKeDoanhThuQuan> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Doanh thu thực nhận (Đã giao & thu tiền)',
+                    'Thu nhập thực nhận (Đã giao & thu tiền)',
                     style: TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                   const SizedBox(height: 6),
@@ -198,35 +326,40 @@ class _TrangThaiThongKeDoanhThuQuan extends State<ThongKeDoanhThuQuan> {
                       style: TextStyle(color: MauSac.chuphu, fontSize: 13),
                     )
                   else
-                    ...topMon.take(5).map(
+                    ...topMon
+                        .take(5)
+                        .map(
                           (e) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                e.key,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600),
-                              ),
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    e.key,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${e.value} phần',
+                                  style: const TextStyle(
+                                    color: MauSac.chuphu,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  tienViet(doanhThuTheoMon[e.key] ?? 0),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: MauSac.xanh,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              '${e.value} phần',
-                              style: const TextStyle(
-                                  color: MauSac.chuphu, fontSize: 13),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              tienViet(doanhThuTheoMon[e.key] ?? 0),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: MauSac.xanh,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -265,10 +398,7 @@ class _OChiSo extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          nhan,
-          style: const TextStyle(fontSize: 12, color: MauSac.chuphu),
-        ),
+        Text(nhan, style: const TextStyle(fontSize: 12, color: MauSac.chuphu)),
       ],
     ),
   );

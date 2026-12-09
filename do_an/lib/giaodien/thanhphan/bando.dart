@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ve;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
@@ -25,17 +26,57 @@ TileLayer _lopGach(TileProvider? tileProvider, VoidCallback khiLoi) =>
       errorTileCallback: (tile, loi, dau) => khiLoi(),
     );
 
-Marker _diem(
-    ToaDo t, {
-      Color mau = MauSac.cam,
-      IconData bieutuong = Icons.location_on,
-    }) => Marker(
+Marker _ghim(ToaDo t, {required bool laquan}) => Marker(
   point: _latLng(t),
-  width: 44,
-  height: 44,
+  width: 50,
+  height: 62,
   alignment: Alignment.topCenter,
-  child: Icon(bieutuong, color: mau, size: 44),
+  child: Semantics(
+    label: laquan ? 'Quán ăn' : 'Điểm giao của khách',
+    child: CustomPaint(
+      painter: _VeGhim(
+        laquan ? const Color(0xFF19A88F) : const Color(0xFFF05A35),
+      ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child: Icon(
+            laquan ? Icons.storefront_rounded : Icons.home_rounded,
+            color: Colors.white,
+            size: 28,
+          ),
+        ),
+      ),
+    ),
+  ),
 );
+
+class _VeGhim extends CustomPainter {
+  const _VeGhim(this.mau);
+  final Color mau;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final duong = ve.Path()
+      ..moveTo(25, 59)
+      ..cubicTo(21, 53, 3, 37, 3, 25)
+      ..cubicTo(3, -4, 47, -4, 47, 25)
+      ..cubicTo(47, 37, 29, 53, 25, 59)
+      ..close();
+    canvas.drawShadow(duong, Colors.black54, 3, false);
+    canvas.drawPath(duong, Paint()..color = mau);
+    canvas.drawPath(
+      duong,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_VeGhim oldDelegate) => oldDelegate.mau != mau;
+}
 
 class KetQuaChonDiem {
   const KetQuaChonDiem(this.toado, this.diachi);
@@ -48,11 +89,11 @@ class KetQuaChonDiem {
 /// Điền địa chỉ lấy từ bản đồ vào ô nhập. Không ghi đè địa chỉ người dùng đã tự gõ.
 /// Trả về địa chỉ tự động hiện tại để lần chọn sau còn biết ô có phải do bản đồ điền.
 String? apDungDiaChiBanDo(
-    BuildContext context,
-    KetQuaChonDiem ketqua,
-    TextEditingController odiachi,
-    String? tudongtruoc,
-    ) {
+  BuildContext context,
+  KetQuaChonDiem ketqua,
+  TextEditingController odiachi,
+  String? tudongtruoc,
+) {
   final thongbao = ScaffoldMessenger.of(context);
   final dc = ketqua.diachi;
   if (dc == null) {
@@ -71,7 +112,9 @@ String? apDungDiaChiBanDo(
   }
   thongbao.showSnackBar(
     const SnackBar(
-      content: Text('Đã lưu điểm trên bản đồ. Địa chỉ bạn nhập được giữ nguyên.'),
+      content: Text(
+        'Đã lưu điểm trên bản đồ. Địa chỉ bạn nhập được giữ nguyên.',
+      ),
     ),
   );
   return tudongtruoc;
@@ -167,7 +210,7 @@ class _TrangThaiBanDoXem extends State<BanDoXem> {
                 ),
                 children: [
                   _lopGach(widget.tileProvider, _baoMatMang),
-                  MarkerLayer(markers: [_diem(t)]),
+                  MarkerLayer(markers: [_ghim(t, laquan: true)]),
                 ],
               ),
             ),
@@ -194,6 +237,150 @@ class _TrangThaiBanDoXem extends State<BanDoXem> {
   }
 }
 
+/// Hai đầu giao hàng: nhà màu cam là khách, cửa hàng màu xanh là quán.
+class BanDoGiaoHang extends StatefulWidget {
+  const BanDoGiaoHang({
+    super.key,
+    required this.quan,
+    required this.khach,
+    this.tileProvider,
+    this.chiduong = false,
+  });
+  final ToaDo? quan, khach;
+  final TileProvider? tileProvider;
+  final bool chiduong;
+  @override
+  State<BanDoGiaoHang> createState() => _TrangThaiBanDoGiaoHang();
+}
+
+class _TrangThaiBanDoGiaoHang extends State<BanDoGiaoHang> {
+  bool _matmang = false;
+  bool _dangmo = false;
+  Future<void> _chiDuong() async {
+    if (_dangmo || widget.khach == null) return;
+    setState(() => _dangmo = true);
+    final ok = await ChiDuong.mo(widget.khach!);
+    if (!mounted) return;
+    setState(() => _dangmo = false);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không mở được ứng dụng bản đồ.')),
+      );
+    }
+  }
+
+  void _baoLoi() {
+    if (_matmang) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_matmang) setState(() => _matmang = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = widget.quan, k = widget.khach;
+    if (q == null && k == null) {
+      return const TheTrang(
+        child: Text('Chọn điểm giao hàng để xem vị trí quán và khách.'),
+      );
+    }
+    final diem = [if (q != null) _latLng(q), if (k != null) _latLng(k)];
+    return TheTrang(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.storefront_rounded,
+                    color: Color(0xFF19A88F),
+                    size: 19,
+                  ),
+                  SizedBox(width: 4),
+                  Text('Quán ăn'),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.home_rounded, color: Color(0xFFF05A35), size: 19),
+                  SizedBox(width: 4),
+                  Text('Điểm giao của khách'),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              height: 240,
+              child: FlutterMap(
+                key: ValueKey('${q?.chuoi}_${k?.chuoi}'),
+                options: MapOptions(
+                  initialCenter: diem.first,
+                  initialZoom: 16,
+                  initialCameraFit: diem.length == 2 && q != k
+                      ? CameraFit.bounds(
+                          bounds: LatLngBounds.fromPoints(diem),
+                          padding: const EdgeInsets.fromLTRB(38, 80, 38, 24),
+                          maxZoom: 16,
+                        )
+                      : null,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.none,
+                  ),
+                ),
+                children: [
+                  _lopGach(widget.tileProvider, _baoLoi),
+                  MarkerLayer(
+                    markers: [
+                      if (q != null) _ghim(q, laquan: true),
+                      if (k != null) _ghim(k, laquan: false),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (q != null && k != null)
+            const Text(
+              'Khoảng cách được tính theo đường chim bay.',
+              style: TextStyle(fontSize: 12, color: MauSac.chuphu),
+            ),
+          if (k == null)
+            const Text(
+              'Chưa chọn điểm giao hàng.',
+              style: TextStyle(fontSize: 12, color: MauSac.chuphu),
+            ),
+          if (q == null)
+            const Text(
+              'Đơn cũ chưa lưu vị trí quán.',
+              style: TextStyle(fontSize: 12, color: MauSac.chuphu),
+            ),
+          if (widget.chiduong && k != null)
+            TextButton.icon(
+              onPressed: _dangmo ? null : _chiDuong,
+              icon: const Icon(Icons.directions),
+              label: const Text('Chỉ đường đến điểm giao'),
+            ),
+          if (_matmang)
+            const Text(
+              thongBaoMatMang,
+              style: TextStyle(fontSize: 12, color: MauSac.chuphu),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _GoiYDiaChi {
   const _GoiYDiaChi(this.ten, this.toado);
   final String ten;
@@ -206,6 +393,7 @@ class TrangChonDiem extends StatefulWidget {
     super.key,
     this.tieude = 'Chọn điểm giao hàng',
     this.batdau,
+    this.diachiTimKiem = '',
     this.vitriquan,
     this.vitri,
     this.diachi,
@@ -213,6 +401,7 @@ class TrangChonDiem extends StatefulWidget {
   });
   final String tieude;
   final ToaDo? batdau;
+  final String diachiTimKiem;
 
   /// Hiển thị vị trí quán trên bản đồ khi khách chọn điểm giao.
   final ToaDo? vitriquan;
@@ -225,7 +414,7 @@ class TrangChonDiem extends StatefulWidget {
 
 class _TrangThaiChonDiem extends State<TrangChonDiem> {
   final _banDo = MapController();
-  final _oTimKiem = TextEditingController();
+  late final _oTimKiem = TextEditingController(text: widget.diachiTimKiem);
   late final DichVuViTri _vitri = widget.vitri ?? const DichVuViTriThat();
   late final DichVuDiaChi _diachi = widget.diachi ?? const DichVuDiaChiThat();
   late ToaDo? _chon = widget.batdau;
@@ -290,7 +479,7 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
           _ketQuaTim = ketQua;
           if (ketQua.isEmpty) {
             _thongbao =
-            'Không tìm thấy địa chỉ phù hợp. Thử nhập rõ tên đường/quận hơn.';
+                'Không tìm thấy địa chỉ phù hợp. Thử nhập rõ tên đường/quận hơn.';
           } else {
             _chonKetQuaTim(ketQua.first, giuDanhSach: ketQua.length > 1);
           }
@@ -301,7 +490,7 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
     } catch (_) {
       if (mounted) {
         setState(
-              () => _thongbao = 'Không tìm được địa chỉ. Kiểm tra kết nối mạng.',
+          () => _thongbao = 'Không tìm được địa chỉ. Kiểm tra kết nối mạng.',
         );
       }
     } finally {
@@ -354,13 +543,15 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
     final t = _chon;
     if (t == null) {
       setState(
-            () => _thongbao =
-        'Bạn chưa chọn điểm giao hàng. Hãy chạm vào bản đồ, tìm kiếm hoặc bấm “Dùng vị trí hiện tại”.',
+        () => _thongbao =
+            'Bạn chưa chọn điểm giao hàng. Hãy chạm vào bản đồ, tìm kiếm hoặc bấm “Dùng vị trí hiện tại”.',
       );
       return;
     }
     if (!ToaDo.hopLe(t.vido, t.kinhdo)) {
-      setState(() => _thongbao = 'Tọa độ không hợp lệ. Hãy chọn lại điểm khác.');
+      setState(
+        () => _thongbao = 'Tọa độ không hợp lệ. Hãy chọn lại điểm khác.',
+      );
       return;
     }
     setState(() {
@@ -396,6 +587,22 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
                     options: MapOptions(
                       initialCenter: _latLng(chon ?? quan ?? ToaDo.tamHCM),
                       initialZoom: chon != null ? 17 : 14,
+                      initialCameraFit:
+                          chon != null && quan != null && chon != quan
+                          ? CameraFit.bounds(
+                              bounds: LatLngBounds.fromPoints([
+                                _latLng(chon),
+                                _latLng(quan),
+                              ]),
+                              padding: const EdgeInsets.fromLTRB(
+                                44,
+                                100,
+                                44,
+                                44,
+                              ),
+                              maxZoom: 16,
+                            )
+                          : null,
                       onTap: (_, diem) => setState(() {
                         _chon = ToaDo(diem.latitude, diem.longitude);
                         _tenDiemTimThay = null;
@@ -408,13 +615,8 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
                       _lopGach(widget.tileProvider, _baoMatMang),
                       MarkerLayer(
                         markers: [
-                          if (quan != null)
-                            _diem(
-                              quan,
-                              mau: MauSac.xanh,
-                              bieutuong: Icons.storefront,
-                            ),
-                          if (chon != null) _diem(chon),
+                          if (quan != null) _ghim(quan, laquan: true),
+                          if (chon != null) _ghim(chon, laquan: false),
                         ],
                       ),
                     ],
@@ -436,7 +638,7 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
                             onSubmitted: (_) => _timDiaChi(),
                             decoration: InputDecoration(
                               hintText:
-                              'Tìm tên đường, địa điểm (VD: 140 Lê Trọng Tấn)...',
+                                  'Tìm tên đường, địa điểm (VD: 140 Lê Trọng Tấn)...',
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
@@ -450,39 +652,39 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
                               ),
                               suffixIcon: _dangTim
                                   ? const Padding(
-                                padding: EdgeInsets.all(12),
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              )
-                                  : Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (_oTimKiem.text.isNotEmpty)
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.clear,
-                                        size: 18,
+                                      padding: EdgeInsets.all(12),
+                                      child: SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
                                       ),
-                                      onPressed: () {
-                                        _oTimKiem.clear();
-                                        setState(() => _ketQuaTim = []);
-                                      },
+                                    )
+                                  : Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (_oTimKiem.text.isNotEmpty)
+                                          IconButton(
+                                            icon: const Icon(
+                                              Icons.clear,
+                                              size: 18,
+                                            ),
+                                            onPressed: () {
+                                              _oTimKiem.clear();
+                                              setState(() => _ketQuaTim = []);
+                                            },
+                                          ),
+                                        IconButton(
+                                          icon: const Icon(
+                                            Icons.arrow_forward,
+                                            color: MauSac.cam,
+                                          ),
+                                          tooltip: 'Tìm kiếm',
+                                          onPressed: _timDiaChi,
+                                        ),
+                                      ],
                                     ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.arrow_forward,
-                                      color: MauSac.cam,
-                                    ),
-                                    tooltip: 'Tìm kiếm',
-                                    onPressed: _timDiaChi,
-                                  ),
-                                ],
-                              ),
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -507,7 +709,7 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
                               padding: EdgeInsets.zero,
                               itemCount: _ketQuaTim.length,
                               separatorBuilder: (_, _) =>
-                              const Divider(height: 1),
+                                  const Divider(height: 1),
                               itemBuilder: (_, i) {
                                 final kq = _ketQuaTim[i];
                                 return ListTile(
@@ -579,7 +781,7 @@ class _TrangThaiChonDiem extends State<TrangChonDiem> {
                     const Padding(
                       padding: EdgeInsets.only(top: 4),
                       child: Text(
-                        'Biểu tượng cửa hàng là vị trí quán.',
+                        'Nhà màu cam: điểm giao · Cửa hàng màu xanh: quán.',
                         style: TextStyle(color: MauSac.chuphu, fontSize: 12),
                       ),
                     ),

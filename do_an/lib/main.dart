@@ -7,6 +7,7 @@ import 'giaodien/trang_taikhoan.dart';
 import 'giaodien/trang_saudangnhap.dart';
 import 'dichvu/dichvu_banhang.dart';
 import 'dichvu/kho_banhang.dart';
+import 'dichvu/dichvu_vitri.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,9 +17,10 @@ Future<void> main() async {
 }
 
 class UngDungNoNe extends StatelessWidget {
-  const UngDungNoNe({super.key, required this.kho, this.banhang});
+  const UngDungNoNe({super.key, required this.kho, this.banhang, this.vitri});
   final KhoTaiKhoan kho;
   final KhoBanHang? banhang;
+  final DichVuViTri? vitri;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'No Nê · Đặt đồ ăn',
@@ -35,6 +37,7 @@ class UngDungNoNe extends StatelessWidget {
             ),
             taikhoan: kho,
             banhang: banhang ?? DichVuBanHang(),
+            vitri: vitri,
           );
         }
         return TrangXuLyHoSo(kho: kho);

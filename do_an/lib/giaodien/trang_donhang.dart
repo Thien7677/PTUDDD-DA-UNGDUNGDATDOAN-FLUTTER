@@ -30,8 +30,14 @@ class _TrangThaiDanhSachDon extends State<DanhSachDon> {
     stream: _luong,
     builder: (ds) {
       final laquan = widget.hoso.loaitaikhoan == LoaiTaiKhoan.chuquan;
+      final quanbikhoa = laquan && widget.hoso.trangthai == 'bikhoa';
       final hien = ds
-          .where((d) => _loc == 'tatca' || d.trangthai == _loc)
+          .where(
+            (d) => quanbikhoa
+                ? (d.trangthai != 'dahuy' &&
+                      (d.trangthai != 'dagiao' || !d.dathutien))
+                : (_loc == 'tatca' || d.trangthai == _loc),
+          )
           .toList();
       return ListView(
         padding: const EdgeInsets.all(20),
@@ -41,7 +47,13 @@ class _TrangThaiDanhSachDon extends State<DanhSachDon> {
             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 16),
-          if (laquan) ...[
+          if (quanbikhoa)
+            const TheTrang(
+              child: Text(
+                'Quán đang tạm khóa. Bạn vẫn có thể hoàn tất các đơn đã đặt và xác nhận thu COD.',
+              ),
+            ),
+          if (laquan && !quanbikhoa) ...[
             CongTacNhanDon(
               kho: widget.kho,
               uid: widget.hoso.manguoidung,
@@ -92,27 +104,33 @@ class _TrangThaiDanhSachDon extends State<DanhSachDon> {
                 ),
               ),
           ],
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final muc in {'tatca': 'Tất cả', ...tentrangthai}.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(muc.value),
-                      selected: _loc == muc.key,
-                      onSelected: (_) => setState(() => _loc = muc.key),
+          if (!quanbikhoa)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final muc in {
+                    'tatca': 'Tất cả',
+                    ...tentrangthai,
+                  }.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(muc.value),
+                        selected: _loc == muc.key,
+                        onSelected: (_) => setState(() => _loc = muc.key),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 18),
           if (hien.isEmpty)
-            const TrangRong(
-              'Chưa có đơn hàng',
-              'Các đơn hàng mới sẽ xuất hiện tại đây.',
+            TrangRong(
+              quanbikhoa ? 'Đã xử lý hết đơn' : 'Chưa có đơn hàng',
+              quanbikhoa
+                  ? 'Quán sẽ nhận đơn trở lại sau khi admin mở khóa.'
+                  : 'Các đơn hàng mới sẽ xuất hiện tại đây.',
               bieutuong: Icons.receipt_long_outlined,
             ),
           for (final d in hien)
@@ -142,9 +160,23 @@ class _TrangThaiDanhSachDon extends State<DanhSachDon> {
                     laquan ? '${d.nguoinhan} · ${d.sodienthoai}' : d.madon,
                     style: const TextStyle(color: MauSac.chuphu, fontSize: 12),
                   ),
+                  if (laquan)
+                    Text(
+                      d.madon,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: MauSac.chuphu,
+                      ),
+                    ),
+                  Text(
+                    d.nhanthoigian,
+                    style: const TextStyle(fontSize: 12, color: MauSac.cam),
+                  ),
                   const SizedBox(height: 10),
                   for (final m in d.cacmon)
-                    Text('${m['soluong']} × ${m['tenmon']}'),
+                    Text(
+                      '${m['soluong']} × ${m['tenmon']}${tenMonPhuDaChon(m).isEmpty ? '' : ' (${tenMonPhuDaChon(m)})'}',
+                    ),
                   const SizedBox(height: 12),
                   Text(
                     tienViet(d.tongtien),
@@ -198,6 +230,7 @@ class ChiTietDon extends StatefulWidget {
 
 class _TrangThaiChiTietDon extends State<ChiTietDon> {
   late final _luong = widget.kho.theoDoiDon(widget.hoso);
+  bool get _bikhoa => widget.hoso.trangthai == 'bikhoa';
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -208,6 +241,7 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
         child: DuLieuDanhGia(
           kho: widget.kho,
           donid: widget.donid,
+          tai: !_bikhoa,
           builder: (context, sDg, thulai) => DuLieuTrucTiep<List<DonHang>>(
             stream: _luong,
             builder: (ds) {
@@ -257,8 +291,20 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  if (d.toado != null)
-                    BanDoXem(nhan: 'Điểm giao hàng', toado: d.toado),
+                  SelectableText(
+                    d.madon,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    d.nhanthoigian,
+                    style: const TextStyle(color: MauSac.cam),
+                  ),
+                  if (d.toado != null || d.toadoquan != null)
+                    BanDoGiaoHang(
+                      quan: d.toadoquan,
+                      khach: d.toado,
+                      chiduong: true,
+                    ),
                   TheTrang(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,8 +317,12 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
                           ),
                         ),
                         const SizedBox(height: 12),
+                        if (d.diachiquan.isNotEmpty) ...[
+                          Text('Quán: ${d.diachiquan}'),
+                          const SizedBox(height: 8),
+                        ],
                         Text('${d.nguoinhan} · ${d.sodienthoai}'),
-                        Text(d.diachi),
+                        Text('Giao đến: ${d.diachi}'),
                         if (d.ghichu.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text('Ghi chú: ${d.ghichu}'),
@@ -311,12 +361,12 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    '${m['soluong']} × ${m['tenmon']}',
+                                    '${m['soluong']} × ${m['tenmon']}${tenMonPhuDaChon(m).isEmpty ? '' : '\n+ ${tenMonPhuDaChon(m)}'}',
                                   ),
                                 ),
                                 Text(
                                   tienViet(
-                                    (m['gia'] as num).toInt() *
+                                    giaDongDon(m) *
                                         (m['soluong'] as num).toInt(),
                                   ),
                                 ),
@@ -335,7 +385,7 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
                       ],
                     ),
                   ),
-                  if (d.trangthai == 'dagiao') ...[
+                  if (d.trangthai == 'dagiao' && !_bikhoa) ...[
                     if (!daTaiDanhGia(sDg))
                       ThongBaoTaiDanhGia(trangthai: sDg, thulai: thulai)
                     else if (dg != null)
@@ -386,7 +436,7 @@ class _TrangThaiChiTietDon extends State<ChiTietDon> {
                       const SizedBox(height: 12),
                     ],
                   ],
-                  if (chuquan && widget.hoso.trangthai == 'hoatdong') ...[
+                  if (chuquan && widget.hoso.trangthai != 'choduyet') ...[
                     if (d.trangthai == 'choxacnhan')
                       NutXuLy(
                         nhan: 'Xác nhận nhận đơn',

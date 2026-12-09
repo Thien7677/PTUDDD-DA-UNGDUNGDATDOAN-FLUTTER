@@ -4,6 +4,7 @@ import 'package:do_an/main.dart';
 import 'package:do_an/dichvu/kho_taikhoan.dart';
 import 'package:do_an/mohinh/hoso_nguoidung.dart';
 import 'package:do_an/giaodien/trang_dangky.dart';
+import 'package:do_an/giaodien/thanhphan/logo_no_ne.dart';
 import 'package:do_an/mohinh/anh_quan.dart';
 import 'dart:convert';
 import 'kho_banhang_thu.dart';
@@ -85,7 +86,7 @@ Future<void> moDangKy(
     await tester.pumpAndSettle();
     return;
   }
-  await tester.pumpWidget(UngDungNoNe(kho: kho));
+  await tester.pumpWidget(UngDungNoNe(vitri: ViTriThu(), kho: kho));
   await tester.ensureVisible(find.text('Đăng ký'));
   await tester.tap(find.text('Đăng ký'));
   await tester.pumpAndSettle();
@@ -97,7 +98,9 @@ void main() {
   testWidgets('Đăng ký hiện hai loại tài khoản, không có lựa chọn admin', (
     tester,
   ) async {
-    await tester.pumpWidget(UngDungNoNe(kho: KhoThuNghiem()));
+    await tester.pumpWidget(
+      UngDungNoNe(vitri: ViTriThu(), kho: KhoThuNghiem()),
+    );
     await tester.ensureVisible(find.text('Đăng ký'));
     await tester.tap(find.text('Đăng ký'));
     await tester.pumpAndSettle();
@@ -107,7 +110,7 @@ void main() {
   });
   testWidgets('Đăng nhập rỗng không gửi lên Firebase', (tester) async {
     final kho = KhoThuNghiem();
-    await tester.pumpWidget(UngDungNoNe(kho: kho));
+    await tester.pumpWidget(UngDungNoNe(vitri: ViTriThu(), kho: kho));
     await tester.ensureVisible(find.text('Đăng nhập'));
     await tester.tap(find.text('Đăng nhập'));
     await tester.pumpAndSettle();
@@ -117,7 +120,7 @@ void main() {
   });
   testWidgets('Lỗi tài khoản hiển thị bằng tiếng Việt', (tester) async {
     final kho = KhoThuNghiem()..loidangnhap = 'Email hoặc mật khẩu chưa đúng.';
-    await tester.pumpWidget(UngDungNoNe(kho: kho));
+    await tester.pumpWidget(UngDungNoNe(vitri: ViTriThu(), kho: kho));
     await tester.enterText(
       find.byType(TextFormField).at(0),
       'khach@example.com',
@@ -226,7 +229,9 @@ void main() {
           loaitaikhoan: LoaiTaiKhoan.chuquan,
           trangthai: 'choduyet',
         );
-      await tester.pumpWidget(UngDungNoNe(kho: kho, banhang: KhoBanHangThu()));
+      await tester.pumpWidget(
+        UngDungNoNe(vitri: ViTriThu(), kho: kho, banhang: KhoBanHangThu()),
+      );
       await tester.pumpAndSettle();
       expect(find.textContaining('Chờ duyệt ·'), findsOneWidget);
       expect(find.text('Đăng nhập'), findsNothing);
@@ -245,8 +250,14 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(UngDungNoNe(kho: KhoThuNghiem()..sansang = false));
+    await tester.pumpWidget(
+      UngDungNoNe(vitri: ViTriThu(), kho: KhoThuNghiem()..sansang = false),
+    );
     await tester.pumpAndSettle();
+    final logo = find.byType(LogoNoNe);
+    expect(logo, findsOneWidget);
+    expect(tester.getCenter(logo).dx, closeTo(160, 1));
+    expect(find.textContaining('Lưu địa chỉ'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.ensureVisible(find.text('Đăng ký'));
     await tester.tap(find.text('Đăng ký'));

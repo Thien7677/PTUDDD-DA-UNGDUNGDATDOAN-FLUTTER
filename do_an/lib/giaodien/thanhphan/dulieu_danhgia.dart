@@ -14,10 +14,12 @@ class DuLieuDanhGia extends StatefulWidget {
     super.key,
     required this.kho,
     required this.builder,
+    this.tai = true,
     this.quanid,
     this.donid,
   });
   final KhoBanHang kho;
+  final bool tai;
   final String? quanid, donid;
   final Widget Function(
     BuildContext,
@@ -31,13 +33,12 @@ class DuLieuDanhGia extends StatefulWidget {
 }
 
 class _TrangThaiDuLieuDanhGia extends State<DuLieuDanhGia> {
-  late Stream<List<DanhGia>> _luong;
+  Stream<List<DanhGia>>? _luong;
 
   void _taoLuong() {
-    _luong = widget.kho.theoDoiDanhGia(
-      quanid: widget.quanid,
-      donid: widget.donid,
-    );
+    _luong = widget.tai
+        ? widget.kho.theoDoiDanhGia(quanid: widget.quanid, donid: widget.donid)
+        : null;
   }
 
   @override
@@ -50,6 +51,7 @@ class _TrangThaiDuLieuDanhGia extends State<DuLieuDanhGia> {
   void didUpdateWidget(DuLieuDanhGia oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.kho != widget.kho ||
+        oldWidget.tai != widget.tai ||
         oldWidget.quanid != widget.quanid ||
         oldWidget.donid != widget.donid) {
       _taoLuong();

@@ -113,7 +113,7 @@ class _TrangThaiQuanTriQuan extends State<QuanTriQuan> {
                       if (await xacNhan(
                         context,
                         'Tạm khóa quán?',
-                        'Quán sẽ ngừng nhận đơn và tài khoản chủ quán sẽ bị tạm khóa.',
+                        'Quán sẽ ngừng nhận đơn mới. Chủ quán vẫn có thể hoàn tất đơn đã đặt và xác nhận thu COD.',
                       )) {
                         await widget.kho.duyetQuan(q.id, 'bikhoa');
                       }

@@ -67,11 +67,6 @@ class _TrangThaiTaiKhoan extends State<TrangTaiKhoan> {
                 : (choduyet
                       ? 'Thông tin đã lưu trên Firebase. Admin sẽ kiểm tra hồ sơ trước khi quán được nhận đơn.'
                       : 'Bạn đã đăng nhập thành công vào No Nê.'),
-            bieutuong: bikhoa
-                ? Icons.lock_outline
-                : (choduyet
-                      ? Icons.storefront_outlined
-                      : Icons.check_circle_outline),
           ),
           const SizedBox(height: 28),
           Container(

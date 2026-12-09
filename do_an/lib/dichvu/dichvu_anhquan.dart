@@ -42,16 +42,16 @@ abstract final class DichVuAnhQuan {
       throw const LoiTaiKhoan('Chỉ nhận ảnh JPG, PNG hoặc WebP.');
     }
     try {
-    final bodoc = xulyanh.findDecoderForData(dulieu);
-    final thongtin = bodoc?.startDecode(dulieu);
-    if (thongtin == null ||
-        thongtin.width <= 0 ||
-        thongtin.height <= 0 ||
-        thongtin.width * thongtin.height > 24000000) {
-      throw const LoiTaiKhoan(
-        'Ảnh quá lớn hoặc không đọc được. Chọn ảnh tối đa 24 megapixel.',
-      );
-    }
+      final bodoc = xulyanh.findDecoderForData(dulieu);
+      final thongtin = bodoc?.startDecode(dulieu);
+      if (thongtin == null ||
+          thongtin.width <= 0 ||
+          thongtin.height <= 0 ||
+          thongtin.width * thongtin.height > 24000000) {
+        throw const LoiTaiKhoan(
+          'Ảnh quá lớn hoặc không đọc được. Chọn ảnh tối đa 24 megapixel.',
+        );
+      }
       final boDoc = await dohoa.instantiateImageCodec(
         dulieu,
         targetWidth: 1200,

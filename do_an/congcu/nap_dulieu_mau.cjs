@@ -3,6 +3,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const readline=require('node:readline/promises');
 const {duLieuMau}=require('./dulieu_mau.cjs');
+const {giaoHang}=require('./giao_hang.cjs');
 const goc=path.join(__dirname,'..');
 const c=JSON.parse(fs.readFileSync(path.join(goc,'cauhinh_firebase.json'),'utf8').replace(/^\uFEFF/,''));
 if(c.FIREBASE_MADUAN!=='no-ne-food') throw new Error('Công cụ này chỉ dành cho dự án no-ne-food của nhóm.');
@@ -14,7 +15,7 @@ async function goi(url, token, body, method='POST') {
   if(!p.ok) throw new Error(d.error?.message || 'Không hoàn tất yêu cầu Firebase.');
   return d;
 }
-function truong(v){if(typeof v==='boolean')return{booleanValue:v};if(typeof v==='number')return{integerValue:String(v)};return{stringValue:v};}
+function truong(v){if(Array.isArray(v))return{arrayValue:{values:v.map(truong)}};if(v&&typeof v==='object')return{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,v])=>[k,truong(v)]))}};if(typeof v==='boolean')return{booleanValue:v};if(typeof v==='number')return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};return{stringValue:v};}
 async function matkhauAn(){
   if(!process.stdin.isTTY) throw new Error('Hãy chạy trực tiếp trong Terminal của VS Code để nhập mật khẩu an toàn.');
   process.stdout.write('Mật khẩu admin (không hiển thị): ');
@@ -66,6 +67,12 @@ async function chay(){
   const khach=mau.taikhoan[2];
   const phienkhach=await goi(auth+'signInWithPassword?key='+encodeURIComponent(c.FIREBASE_KHOAAPI_WEB),null,{email:khach.email,password:khach.matkhau,returnSecureToken:true});
   const chu=mau.taikhoan[0];
+  const quan=await goi(url+'/quanan/'+chu.uid,admin.idToken,null,'GET');
+  const so=f=>Number(f?.doubleValue??f?.integerValue);
+  const vidoquan=so(quan.fields.vido),kinhdoquan=so(quan.fields.kinhdo);
+  if(!Number.isFinite(vidoquan)||!Number.isFinite(kinhdoquan))throw new Error('Quán mẫu cần có vị trí để tạo đơn.');
+  const vido=10.8070354,kinhdo=106.6287031;
+  const vantai={vido,kinhdo,vidoquan,kinhdoquan,diachiquan:quan.fields.diachi.stringValue,...giaoHang(vidoquan,kinhdoquan,vido,kinhdo)};
   const donmau=[
     [{monid:'pho_bo_tai',tenmon:'Phở bò tái',gia:55000,soluong:2}],
     [{monid:'com_ga',tenmon:'Cơm gà',gia:45000,soluong:1},{monid:'nuoc_suoi',tenmon:'Nước suối',gia:10000,soluong:1}],
@@ -76,7 +83,8 @@ async function chay(){
     if(cu.ok)continue;
     if(cu.status!==404)throw new Error('Chưa đọc được đơn mẫu. Kiểm tra quy tắc Firestore.');
     const tienmon=donmau[i].reduce((s,m)=>s+m.gia*m.soluong,0);
-    const dulieu={quanid:chu.uid,khachid:khach.uid,tenquan:'Phở Hà Nội',nguoinhan:'Khách Demo',sodienthoai:'0901234567',diachi:'123 Nguyễn Huệ, Quận 1, TP.HCM',ghichu:'Đơn mẫu dùng để trình bày đồ án',cacmon:donmau[i],mamon:donmau[i].map(m=>m.monid),tienmon,phigiaohang:15000,tongtien:tienmon+15000,trangthai:'choxacnhan',thanhtoan:'cod',trangthaithanhtoan:'chuathanhtoan',capnhatboi:khach.uid};
+    const dulieu={quanid:chu.uid,khachid:khach.uid,tenquan:quan.fields.tenquan.stringValue,nguoinhan:'Khách Demo',sodienthoai:'0901234567',diachi:'140 Lê Trọng Tấn, phường Tây Thạnh, TP.HCM',ghichu:'Đơn mẫu dùng để trình bày đồ án',cacmon:donmau[i],mamon:donmau[i].map(m=>m.monid),tienmon,...vantai,tongtien:tienmon+vantai.phigiaohang,trangthai:'choxacnhan',thanhtoan:'cod',trangthaithanhtoan:'chuathanhtoan',capnhatboi:khach.uid};
+    await goi(url+'/phigiaohang/'+ten.split('/').at(-1),phienkhach.idToken,{fields:Object.fromEntries(Object.entries({quanid:chu.uid,khachid:khach.uid,...vantai}).map(([k,v])=>[k,truong(v)]))},'PATCH');
     function chuyentruong(v){if(Array.isArray(v))return{arrayValue:{values:v.map(chuyentruong)}};if(v&&typeof v==='object')return{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,chuyentruong(x)]))}};return truong(v);}
     await goi(url+':commit',phienkhach.idToken,{writes:[{update:{name:'projects/no-ne-food/databases/(default)/documents/'+ten,fields:Object.fromEntries(Object.entries(dulieu).map(([k,v])=>[k,chuyentruong(v)]))},currentDocument:{exists:false},updateTransforms:['ngaytao','ngaycapnhat'].map(t=>({fieldPath:t,setToServerValue:'REQUEST_TIME'}))}]});
   }

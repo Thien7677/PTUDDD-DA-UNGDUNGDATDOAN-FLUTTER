@@ -14,6 +14,7 @@ import '../dichvu/dichvu_diachi.dart';
 import '../dichvu/dichvu_vitri.dart';
 import '../mohinh/toado.dart';
 import 'thanhphan/thongke_doanhthu.dart';
+import 'thanhphan/nhap_monphu.dart';
 
 class QuanLyThucDon extends StatefulWidget {
   const QuanLyThucDon({super.key, required this.kho, required this.uid});
@@ -64,7 +65,11 @@ class _TrangThaiQuanLyThucDon extends State<QuanLyThucDon> {
         stream: _luong,
         builder: (ds) {
           final hien = ds
-              .where((m) => m.tenmon.toLowerCase().contains(_tim))
+              .where(
+                (m) =>
+                    m.nhom != 'Món phụ' &&
+                    m.tenmon.toLowerCase().contains(_tim),
+              )
               .toList();
           return Column(
             children: [
@@ -138,6 +143,7 @@ class _TrangThaiQuanLyThucDon extends State<QuanLyThucDon> {
                                   gia: m.gia,
                                   mota: m.mota,
                                   nhom: m.nhom,
+                                  monphu: m.monphu,
                                   anhmau: m.anhmau,
                                   duongdananh: m.duongdananh,
                                   dangban: !m.dangban,
@@ -177,6 +183,7 @@ class _TrangThaiSuaMon extends State<SuaMonAn> {
   AnhQuan? _anhMoi;
   bool _dangluu = false;
   late bool _dangban = widget.mon?.dangban ?? true;
+  late List<MonPhu> _monphu = List.of(widget.mon?.monphu ?? const []);
   @override
   void dispose() {
     _ten.dispose();
@@ -243,10 +250,15 @@ class _TrangThaiSuaMon extends State<SuaMonAn> {
                   DropdownButtonFormField<String>(
                     initialValue: _nhom,
                     decoration: const InputDecoration(labelText: 'Nhóm món'),
-                    items: ['Món chính', 'Đồ uống']
+                    items: MonAn.cacnhom
                         .map((n) => DropdownMenuItem(value: n, child: Text(n)))
                         .toList(),
                     onChanged: (v) => setState(() => _nhom = v!),
+                  ),
+                  const SizedBox(height: 20),
+                  NhapMonPhu(
+                    cacmon: _monphu,
+                    onThayDoi: (v) => setState(() => _monphu = v),
                   ),
                   const SizedBox(height: 20),
                   SwitchListTile(
@@ -273,6 +285,7 @@ class _TrangThaiSuaMon extends State<SuaMonAn> {
                             gia: int.parse(_gia.text.trim()),
                             mota: _mota.text,
                             nhom: _nhom,
+                            monphu: _monphu,
                             anhmau: _anh,
                             duongdananh: widget.mon?.duongdananh ?? '',
                             dangban: _dangban,
@@ -357,7 +370,9 @@ class _TrangThaiThongTinQuan extends State<ThongTinQuan> {
                 const SizedBox(height: 10),
                 Text(q.mota),
                 const SizedBox(height: 10),
-                Text('Phí giao hàng: ${tienViet(q.phigiaohang)}'),
+                const Text(
+                  'Phí ship: 10.000đ trong 5 km, thêm 5.000đ mỗi km vượt.',
+                ),
                 const SizedBox(height: 10),
                 Text(
                   q.dangmocua ? 'Đang mở cửa' : 'Đang tạm nghỉ',
@@ -422,10 +437,8 @@ class _TrangThaiSuaQuan extends State<SuaThongTinQuan> {
   late final _diachi = TextEditingController(text: widget.quan.diachi);
   late final _sdt = TextEditingController(text: widget.quan.sodienthoai);
   late final _mota = TextEditingController(text: widget.quan.mota);
-  late final _phi = TextEditingController(
-    text: widget.quan.phigiaohang.toString(),
-  );
   late bool _mo = widget.quan.dangmocua;
+  late List<String> _danhmuc = List.of(widget.quan.danhmuc);
   late ToaDo? _toado = widget.quan.toado;
   String? _diachitudong;
   Future<void> _chonTrenBanDo() async {
@@ -450,7 +463,7 @@ class _TrangThaiSuaQuan extends State<SuaThongTinQuan> {
 
   @override
   void dispose() {
-    for (final d in [_ten, _diachi, _sdt, _mota, _phi]) {
+    for (final d in [_ten, _diachi, _sdt, _mota]) {
       d.dispose();
     }
     super.dispose();
@@ -510,7 +523,7 @@ class _TrangThaiSuaQuan extends State<SuaThongTinQuan> {
                   const SizedBox(height: 6),
                   Text(
                     _toado == null
-                        ? 'Quán chưa có vị trí trên bản đồ, khách sẽ không xem được chỉ đường.'
+                        ? 'Cần đặt vị trí quán trên bản đồ để khách tìm quán và tính phí giao hàng.'
                         : 'Đã chọn vị trí: ${_toado!.chuoi}',
                     style: TextStyle(
                       color: _toado == null ? MauSac.chuphu : MauSac.xanh,
@@ -536,18 +549,51 @@ class _TrangThaiSuaQuan extends State<SuaThongTinQuan> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _phi,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Phí giao hàng (đồng)',
+                  FormField<List<String>>(
+                    initialValue: _danhmuc,
+                    validator: (v) => (v?.isEmpty ?? true)
+                        ? 'Chọn ít nhất một danh mục cho quán.'
+                        : null,
+                    builder: (truong) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Danh mục quán',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final n in QuanAn.cacdanhmuc)
+                              FilterChip(
+                                label: Text(n),
+                                selected: _danhmuc.contains(n),
+                                onSelected: (v) {
+                                  setState(() {
+                                    _danhmuc = v
+                                        ? [..._danhmuc, n]
+                                        : _danhmuc
+                                              .where((d) => d != n)
+                                              .toList();
+                                  });
+                                  truong.didChange(_danhmuc);
+                                },
+                              ),
+                          ],
+                        ),
+                        if (truong.hasError)
+                          Text(
+                            truong.errorText!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                      ],
                     ),
-                    validator: (v) {
-                      final n = int.tryParse(v?.trim() ?? '');
-                      return n == null || n < 0 || n > 200000
-                          ? 'Nhập phí từ 0 đến 200.000 đồng.'
-                          : null;
-                    },
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Phí ship áp dụng chung: 10.000đ trong 5 km; thêm 5.000đ/km vượt (làm tròn lên).',
                   ),
                   const SizedBox(height: 14),
                   SwitchListTile(
@@ -570,8 +616,9 @@ class _TrangThaiSuaQuan extends State<SuaThongTinQuan> {
                             _sdt.text,
                           ),
                           'mota': _mota.text.trim(),
-                          'phigiaohang': int.parse(_phi.text.trim()),
+                          'phigiaohang': 10000,
                           'dangmocua': _mo,
+                          'danhmuc': _danhmuc,
                           ...?_toado?.dulieu,
                         }, anh: _anhMoi);
                         if (context.mounted) Navigator.pop(context);

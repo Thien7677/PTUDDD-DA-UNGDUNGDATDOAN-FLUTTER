@@ -10,6 +10,7 @@ import 'thanhphan/bando.dart';
 import '../dichvu/dichvu_diachi.dart';
 import '../dichvu/dichvu_vitri.dart';
 import '../mohinh/toado.dart';
+import '../mohinh/giao_hang.dart';
 import 'thanhphan/chude.dart';
 import 'trang_donhang.dart';
 
@@ -21,180 +22,301 @@ class TrangKhamPha extends StatefulWidget {
     required this.hoso,
     required this.moGio,
     required this.moHoSo,
+    this.vitri,
   });
   final KhoBanHang kho;
   final GioHang gio;
   final HoSoNguoiDung hoso;
   final VoidCallback moGio, moHoSo;
+  final DichVuViTri? vitri;
   @override
   State<TrangKhamPha> createState() => _TrangThaiKhamPha();
 }
 
-class _TrangThaiKhamPha extends State<TrangKhamPha> {
+class _TrangThaiKhamPha extends State<TrangKhamPha>
+    with WidgetsBindingObserver {
   late final _luong = widget.kho.theoDoiQuan();
+  late final _vitri = widget.vitri ?? DichVuViTriThat();
+  KetQuaViTri? _ketquavitri;
+  bool _danglayvitri = false, _chocaidat = false;
   String _tim = '', _nhom = 'Tất cả';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _capNhatViTri();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState trangthai) {
+    if (trangthai == AppLifecycleState.resumed && _chocaidat) {
+      _chocaidat = false;
+      _capNhatViTri();
+    }
+  }
+
+  Future<void> _capNhatViTri() async {
+    if (_danglayvitri) return;
+    setState(() {
+      _danglayvitri = true;
+      _ketquavitri = null;
+    });
+    KetQuaViTri ketqua;
+    try {
+      ketqua = await _vitri.layViTriHienTai();
+    } catch (_) {
+      ketqua = const KetQuaViTri.that(TrangThaiViTri.loi);
+    }
+    if (!mounted) return;
+    widget.gio.vitrikhach = ketqua.toado;
+    setState(() {
+      _ketquavitri = ketqua;
+      _danglayvitri = false;
+    });
+  }
+
+  Future<void> _moCaiDat() async {
+    final ketqua = _ketquavitri;
+    if (ketqua == null) return;
+    _chocaidat = true;
+    try {
+      await _vitri.moCaiDat(ketqua);
+    } catch (_) {
+      _chocaidat = false;
+      if (mounted) {
+        baoLoi(context, const FormatException('Không mở được cài đặt vị trí.'));
+      }
+    }
+  }
+
+  Widget _thongTinViTri() {
+    final toado = _ketquavitri?.toado;
+    final loi = switch (_ketquavitri?.trangthai) {
+      TrangThaiViTri.tatdinhvi => 'Hãy bật GPS để tìm quán gần bạn.',
+      TrangThaiViTri.tuchoiquyen || TrangThaiViTri.tuchoivinhvien =>
+        'Cần cho phép truy cập vị trí để tìm quán gần bạn.',
+      _ => 'Chưa lấy được vị trí hiện tại. Hãy thử lại để tìm quán gần bạn.',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!_danglayvitri && toado == null) Text(loi),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              onPressed: _danglayvitri ? null : _capNhatViTri,
+              icon: _danglayvitri
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location),
+              label: const Text('Cập nhật địa chỉ hiện tại'),
+            ),
+            if (_ketquavitri?.canMoCaiDat ?? false)
+              TextButton(
+                onPressed: _moCaiDat,
+                child: const Text('Mở cài đặt vị trí'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => DuLieuDanhGia(
     kho: widget.kho,
     builder: (context, sdg, thulai) {
       final thongke = ThongKeDanhGia.theoQuan(sdg.data ?? const <DanhGia>[]);
-      return ListView(
+      return SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        children: [
-          InkWell(
-            onTap: widget.moHoSo,
-            child: Row(
-              children: [
-                const Icon(Icons.location_on_outlined, color: MauSac.cam),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'GIAO ĐẾN',
-                        style: TextStyle(fontSize: 11, color: MauSac.chuphu),
-                      ),
-                      Text(
-                        widget.hoso.diachi.isEmpty
-                            ? 'Thêm địa chỉ nhận món'
-                            : widget.hoso.diachi,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          const Text(
-            'Hôm nay ăn gì?',
-            style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800),
-          ),
-          const Text(
-            'Một bữa ngon đang chờ bạn.',
-            style: TextStyle(color: MauSac.chuphu),
-          ),
-          const SizedBox(height: 22),
-          TextField(
-            onChanged: (v) => setState(() => _tim = v.trim().toLowerCase()),
-            decoration: const InputDecoration(
-              hintText: 'Tìm tên nhà hàng…',
-              prefixIcon: Icon(Icons.search),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: MauSac.xanh,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: const Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'BỮA NGON MỖI NGÀY',
-                        style: TextStyle(fontSize: 11, color: Colors.white),
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        'Đúng món thích.\nĐúng lúc đói.',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: widget.moHoSo,
+              child: Row(
+                children: [
+                  const Icon(Icons.location_on_outlined, color: MauSac.cam),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'GIAO ĐẾN',
+                          style: TextStyle(fontSize: 11, color: MauSac.chuphu),
                         ),
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        'Khám phá quán gần bạn →',
-                        style: TextStyle(fontSize: 12, color: Colors.white),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(width: 12),
-                AnhMon(anhmau: 'pho', width: 102, height: 144),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final n in ['Tất cả', 'Món Việt', 'Pizza', 'Gà rán'])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(n),
-                      selected: _nhom == n,
-                      onSelected: (_) => setState(() => _nhom = n),
+                        Text(
+                          widget.hoso.diachi.isEmpty
+                              ? 'Thêm địa chỉ nhận món'
+                              : widget.hoso.diachi,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
                   ),
-              ],
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'Quán ngon dành cho bạn',
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 14),
-          ThongBaoTaiDanhGia(trangthai: sdg, thulai: thulai),
-          DuLieuTrucTiep<List<QuanAn>>(
-            stream: _luong,
-            builder: (ds) {
-              final hien = ds
-                  .where(
-                    (q) =>
-                        q.tenquan.toLowerCase().contains(_tim) &&
-                        (_nhom == 'Tất cả' ||
-                            (_nhom == 'Pizza'
-                                ? q.anhmau == 'pizza'
-                                : _nhom == 'Gà rán'
-                                ? q.anhmau == 'ga'
-                                : !['pizza', 'ga'].contains(q.anhmau))),
-                  )
-                  .toList();
-              if (hien.isEmpty) {
-                return const TrangRong(
-                  'Chưa tìm thấy quán',
-                  'Thử tên khác hoặc quay lại khi có quán được duyệt.',
-                );
-              }
-              return Column(
+            const SizedBox(height: 22),
+            const Text(
+              'Hôm nay ăn gì?',
+              style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800),
+            ),
+            const Text(
+              'Một bữa ngon đang chờ bạn.',
+              style: TextStyle(color: MauSac.chuphu),
+            ),
+            const SizedBox(height: 22),
+            _thongTinViTri(),
+            TextField(
+              onChanged: (v) => setState(() => _tim = v.trim().toLowerCase()),
+              decoration: const InputDecoration(
+                hintText: 'Tìm tên nhà hàng…',
+                prefixIcon: Icon(Icons.search),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: MauSac.xanh,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: const Row(
                 children: [
-                  for (final q in hien)
-                    TheQuan(
-                      quan: q,
-                      thongke: thongke[q.id],
-                      danhgiasansang: daTaiDanhGia(sdg),
-                      onNhan: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => TrangThucDon(
-                            kho: widget.kho,
-                            quan: q,
-                            gio: widget.gio,
-                            moGio: widget.moGio,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'BỮA NGON MỖI NGÀY',
+                          style: TextStyle(fontSize: 11, color: Colors.white),
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Đúng món thích.\nĐúng lúc đói.',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
                           ),
                         ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Khám phá quán gần bạn →',
+                          style: TextStyle(fontSize: 12, color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  AnhMon(anhmau: 'pho', width: 102, height: 144),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final n in ['Tất cả', ...QuanAn.cacdanhmuc])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(n),
+                        selected: _nhom == n,
+                        onSelected: (_) => setState(() => _nhom = n),
                       ),
                     ),
                 ],
-              );
-            },
-          ),
-        ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Quán ngon dành cho bạn',
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 14),
+            ThongBaoTaiDanhGia(trangthai: sdg, thulai: thulai),
+            DuLieuTrucTiep<List<QuanAn>>(
+              stream: _luong,
+              builder: (ds) {
+                final vitri = _ketquavitri?.toado;
+                if (_danglayvitri) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (vitri == null) {
+                  return const TrangRong(
+                    'Cần vị trí để tìm quán',
+                    'Bật GPS và cho phép truy cập vị trí, sau đó nhấn Cập nhật địa chỉ hiện tại.',
+                  );
+                }
+                final hien =
+                    ds
+                        .where(
+                          (q) =>
+                              q.toado != null &&
+                              q.tenquan.toLowerCase().contains(_tim) &&
+                              (_nhom == 'Tất cả' || q.danhmuc.contains(_nhom)),
+                        )
+                        .toList()
+                      ..sort(
+                        (a, b) => vitri
+                            .khoangCachMet(a.toado!)
+                            .compareTo(vitri.khoangCachMet(b.toado!)),
+                      );
+                if (hien.isEmpty) {
+                  return const TrangRong(
+                    'Chưa tìm thấy quán',
+                    'Thử tên khác hoặc chọn danh mục khác.',
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final q in hien)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TheQuan(
+                            quan: q,
+                            vitrikhach: vitri,
+                            thongke: thongke[q.id],
+                            danhgiasansang: daTaiDanhGia(sdg),
+                            onNhan: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => TrangThucDon(
+                                  kho: widget.kho,
+                                  quan: q,
+                                  gio: widget.gio,
+                                  moGio: widget.moGio,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       );
     },
   );
@@ -222,6 +344,73 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
   String _nhom = 'Tất cả';
   Future<void> _them(MonAn mon, QuanAn quan) async {
     if (!quan.dangmocua) return;
+    List<MonPhu> monphu = const [];
+    final cacphu = mon.monphu.where((m) => m.dangban).toList();
+    if (cacphu.isNotEmpty) {
+      final chon = await showModalBottomSheet<List<MonPhu>>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) {
+          final daChon = <String>{};
+          return StatefulBuilder(
+            builder: (context, thaydoi) => SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        mon.tenmon,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text('Giá món: ${tienViet(mon.gia)}'),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Món phụ (tùy chọn)',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const Text('Giá món phụ tính cho mỗi phần món chính.'),
+                      for (final m in cacphu)
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(m.ten),
+                          subtitle: Text('+ ${tienViet(m.gia)}'),
+                          value: daChon.contains(m.id),
+                          onChanged: (v) => thaydoi(() {
+                            if (v == true) {
+                              daChon.add(m.id);
+                            } else {
+                              daChon.remove(m.id);
+                            }
+                          }),
+                        ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(
+                          context,
+                          cacphu.where((m) => daChon.contains(m.id)).toList(),
+                        ),
+                        child: Text(
+                          'Thêm vào giỏ · ${tienViet(mon.gia + cacphu.where((m) => daChon.contains(m.id)).fold<int>(0, (s, m) => s + m.gia))}',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+      if (chon == null || !mounted) return;
+      monphu = chon;
+    }
     if (!widget.gio.rong && widget.gio.quan?.id != quan.id) {
       if (!await xacNhan(
         context,
@@ -234,7 +423,7 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
       widget.gio.xoa();
     }
     try {
-      widget.gio.them(quan, mon);
+      widget.gio.them(quan, mon, monphu: monphu);
     } catch (loi) {
       if (mounted) baoLoi(context, loi);
     }
@@ -291,14 +480,14 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
             BanDoXem(nhan: 'Vị trí quán', toado: quan.toado),
             const SizedBox(height: 8),
             Text(
-              'Phí giao hàng ${tienViet(quan.phigiaohang)} · Thanh toán COD',
+              'Giao hàng từ 10.000đ · Thanh toán COD',
               style: const TextStyle(color: MauSac.chuphu, fontSize: 12),
             ),
             const SizedBox(height: 18),
             Wrap(
               spacing: 8,
               children: [
-                for (final n in ['Tất cả', 'Món chính', 'Đồ uống'])
+                for (final n in ['Tất cả', ...MonAn.cacnhom])
                   ChoiceChip(
                     label: Text(n),
                     selected: _nhom == n,
@@ -318,7 +507,9 @@ class _TrangThaiThucDon extends State<TrangThucDon> {
                 final hien = ds
                     .where(
                       (m) =>
-                          m.dangban && (_nhom == 'Tất cả' || m.nhom == _nhom),
+                          m.dangban &&
+                          m.nhom != 'Món phụ' &&
+                          (_nhom == 'Tất cả' || m.nhom == _nhom),
                     )
                     .toList();
                 return Column(
@@ -501,9 +692,17 @@ class _TrangThaiGioHang extends State<TrangGioHang> {
                               ),
                             ),
                             Text(
-                              tienViet(d.mon.gia),
+                              tienViet(d.gia),
                               style: const TextStyle(color: MauSac.cam),
                             ),
+                            if (d.monphu.isNotEmpty)
+                              Text(
+                                d.monphu.map((m) => m.ten).join(', '),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: MauSac.chuphu,
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -513,7 +712,7 @@ class _TrangThaiGioHang extends State<TrangGioHang> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       IconButton(
-                        onPressed: () => g.giam(d.mon.id),
+                        onPressed: () => g.giam(d.id),
                         icon: const Icon(Icons.remove_circle_outline),
                       ),
                       Text(
@@ -523,7 +722,7 @@ class _TrangThaiGioHang extends State<TrangGioHang> {
                       IconButton(
                         onPressed: () {
                           try {
-                            g.them(g.quan!, d.mon);
+                            g.them(g.quan!, d.mon, monphu: d.monphu);
                           } catch (loi) {
                             baoLoi(context, loi);
                           }
@@ -621,12 +820,42 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
   final _khoa = GlobalKey<FormState>();
   late final _ten = TextEditingController(text: widget.hoso.hoten);
   late final _sdt = TextEditingController(text: widget.hoso.sodienthoai);
-  late final _diachi = TextEditingController(text: widget.hoso.diachi);
+  final _diachi = TextEditingController();
   final _maxacnhan = DateTime.now().microsecondsSinceEpoch.toString();
-  ToaDo? _toado;
-  String? _diachitudong;
+  late ToaDo? _toado = widget.gio.vitrikhach;
+  String? _diachidaXacNhan;
+  bool get _canXacNhanLai =>
+      _toado != null && _diachi.text.trim() != (_diachidaXacNhan ?? '');
+  ToaDo? get _diemGiao => _canXacNhanLai ? null : _toado;
+
   bool _danggui = false;
   String? _loi;
+  @override
+  void initState() {
+    super.initState();
+    if (_toado != null) _dienDiaChi(_toado!);
+  }
+
+  Future<void> _dienDiaChi(ToaDo t) async {
+    String? dc;
+    try {
+      dc = await (widget.diachi ?? const DichVuDiaChiThat()).tuToaDo(t);
+    } catch (_) {
+      return;
+    }
+    if (mounted &&
+        _toado == t &&
+        _diachidaXacNhan == null &&
+        _diachi.text.trim().isEmpty &&
+        dc != null) {
+      final diachi = dc;
+      setState(() {
+        _diachi.text = diachi;
+        _diachidaXacNhan = diachi.trim();
+      });
+    }
+  }
+
   @override
   void dispose() {
     _ten.dispose();
@@ -636,11 +865,13 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
   }
 
   Future<void> _chonTrenBanDo() async {
+    FocusScope.of(context).unfocus();
     final kq = await Navigator.push<KetQuaChonDiem>(
       context,
       MaterialPageRoute<KetQuaChonDiem>(
         builder: (_) => TrangChonDiem(
-          batdau: _toado,
+          batdau: _diemGiao,
+          diachiTimKiem: _diemGiao == null ? _diachi.text.trim() : '',
           vitriquan: widget.gio.quan?.toado,
           vitri: widget.vitri,
           diachi: widget.diachi,
@@ -650,13 +881,26 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
     );
     if (kq == null || !mounted) return;
     setState(() {
+      final diemCu = _diemGiao;
+      if (_diachi.text.trim().isEmpty ||
+          (diemCu != null && diemCu != kq.toado)) {
+        _diachi.text = kq.diachi ?? '';
+      }
       _toado = kq.toado;
-      _diachitudong = apDungDiaChiBanDo(context, kq, _diachi, _diachitudong);
+      _loi = null;
+      _diachidaXacNhan = _diachi.text.trim();
     });
   }
 
   Future<void> _dat() async {
     if (_danggui || !_khoa.currentState!.validate()) return;
+    final diemGiao = _diemGiao;
+    if (diemGiao == null || widget.gio.quan?.toado == null) {
+      setState(
+        () => _loi = 'Chọn điểm giao hàng trên bản đồ để tính phí ship.',
+      );
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _danggui = true;
@@ -671,7 +915,7 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
         sodienthoai: _sdt.text,
         diachi: _diachi.text,
         ghichu: widget.ghichu,
-        toado: _toado,
+        toado: diemGiao,
       );
       if (!mounted) return;
       widget.gio.xoa();
@@ -693,6 +937,12 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
   @override
   Widget build(BuildContext context) {
     final g = widget.gio;
+    final diemGiao = _diemGiao;
+    final diemQuan = g.quan?.toado;
+    final canXacNhanLai = _canXacNhanLai;
+    final giao = diemGiao == null || diemQuan == null
+        ? null
+        : GiaoHang.giua(diemQuan, diemGiao);
     if (g.rong) {
       return Scaffold(
         appBar: AppBar(title: const Text('Đặt hàng')),
@@ -706,174 +956,227 @@ class _TrangThaiDatHang extends State<TrangDatHang> {
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
-            child: ListView(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              children: [
-                Form(
-                  key: _khoa,
-                  child: TheTrang(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  BanDoGiaoHang(
+                    quan: diemQuan,
+                    khach: diemGiao,
+                    tileProvider: widget.tileProvider,
+                  ),
+                  Text(
+                    'Quán: ${g.quan!.tenquan}\n${g.quan!.diachi}',
+                    style: const TextStyle(color: MauSac.chuphu),
+                  ),
+                  const SizedBox(height: 12),
+                  Form(
+                    key: _khoa,
+                    child: TheTrang(
+                      child: Column(
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                color: MauSac.cam,
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'Thông tin nhận hàng',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          TextFormField(
+                            controller: _ten,
+                            validator: KiemTraDuLieu.hoten,
+                            maxLength: 100,
+                            decoration: const InputDecoration(
+                              labelText: 'Tên người nhận',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _sdt,
+                            validator: KiemTraDuLieu.sodienthoai,
+                            keyboardType: TextInputType.phone,
+                            decoration: const InputDecoration(
+                              labelText: 'Số điện thoại',
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          TextFormField(
+                            controller: _diachi,
+                            validator: KiemTraDuLieu.diachinhanhang,
+                            readOnly: _danggui,
+                            onChanged: (_) => setState(() => _loi = null),
+                            maxLength: 300,
+                            maxLines: 2,
+                            decoration: InputDecoration(
+                              labelText: 'Địa chỉ nhận hàng',
+                              helperText:
+                                  _diachidaXacNhan == '' &&
+                                      _diachi.text.trim().isEmpty
+                                  ? 'Chưa lấy được địa chỉ. Hãy nhập địa chỉ bằng tay.'
+                                  : null,
+                              helperMaxLines: 2,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton.icon(
+                              onPressed: _danggui ? null : _chonTrenBanDo,
+                              icon: const Icon(Icons.map_outlined),
+                              label: Text(
+                                canXacNhanLai
+                                    ? 'Xác nhận lại điểm giao trên bản đồ'
+                                    : diemGiao == null
+                                    ? 'Chọn điểm giao trên bản đồ'
+                                    : 'Đổi điểm giao trên bản đồ',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              canXacNhanLai
+                                  ? 'Địa chỉ đã thay đổi. Chọn lại điểm giao để tính phí ship.'
+                                  : diemGiao == null
+                                  ? 'Cần chọn điểm giao trên bản đồ để tính phí ship.'
+                                  : 'Đã chọn điểm giao: ${diemGiao.chuoi}',
+                              style: TextStyle(
+                                color: diemGiao == null
+                                    ? MauSac.chuphu
+                                    : MauSac.xanh,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  TheTrang(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Đơn hàng từ ${g.quan!.tenquan}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 16),
+                        for (final d in g.dong)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text('${d.soluong} × ${d.mon.tenmon}'),
+                                ),
+                                Text(tienViet(d.thanhtien)),
+                              ],
+                            ),
+                          ),
+                        if (widget.ghichu.isNotEmpty)
+                          Text('Ghi chú: ${widget.ghichu}'),
+                      ],
+                    ),
+                  ),
+                  const TheTrang(
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.check_circle, color: MauSac.xanh),
+                      title: Text('Tiền mặt khi nhận hàng'),
+                      subtitle: Text('COD · Chưa thanh toán'),
+                    ),
+                  ),
+                  TheTrang(
                     child: Column(
                       children: [
-                        const Row(
+                        if (giao != null) ...[
+                          Text(
+                            '${giao.nhankhoangcach} · Dự kiến ${giao.sophutdukien} phút',
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        const Text(
+                          '10.000đ trong 5 km; mỗi km vượt thêm 5.000đ (làm tròn lên).',
+                          style: TextStyle(color: MauSac.chuphu, fontSize: 12),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
                           children: [
-                            Icon(Icons.location_on_outlined, color: MauSac.cam),
-                            SizedBox(width: 8),
+                            const Expanded(child: Text('Tiền món')),
+                            Text(tienViet(g.tienmon)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Expanded(child: Text('Phí giao hàng')),
                             Text(
-                              'Thông tin nhận hàng',
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                              giao == null
+                                  ? 'Chọn điểm giao'
+                                  : tienViet(giao.phigiaohang),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
-                        TextFormField(
-                          controller: _ten,
-                          validator: KiemTraDuLieu.hoten,
-                          maxLength: 100,
-                          decoration: const InputDecoration(
-                            labelText: 'Tên người nhận',
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _sdt,
-                          validator: KiemTraDuLieu.sodienthoai,
-                          keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            labelText: 'Số điện thoại',
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        TextFormField(
-                          controller: _diachi,
-                          validator: KiemTraDuLieu.diachinhanhang,
-                          maxLength: 300,
-                          maxLines: 2,
-                          decoration: const InputDecoration(
-                            labelText: 'Địa chỉ nhận hàng',
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton.icon(
-                            onPressed: _danggui ? null : _chonTrenBanDo,
-                            icon: const Icon(Icons.map_outlined),
-                            label: Text(
-                              _toado == null
-                                  ? 'Chọn điểm giao trên bản đồ'
-                                  : 'Đổi điểm giao trên bản đồ',
+                        const Divider(height: 28),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Tổng thanh toán',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            _toado == null
-                                ? 'Chưa chọn điểm giao trên bản đồ (không bắt buộc).'
-                                : 'Đã chọn điểm giao: ${_toado!.chuoi}',
-                            style: TextStyle(
-                              color: _toado == null
-                                  ? MauSac.chuphu
-                                  : MauSac.xanh,
-                              fontSize: 12,
+                            Text(
+                              giao == null
+                                  ? 'Chưa tính phí ship'
+                                  : tienViet(g.tienmon + giao.phigiaohang),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: MauSac.cam,
+                                fontSize: 20,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                ),
-                TheTrang(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Đơn hàng từ ${g.quan!.tenquan}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                  if (_loi != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Text(
+                        _loi!,
+                        style: const TextStyle(color: Colors.red),
                       ),
-                      const SizedBox(height: 16),
-                      for (final d in g.dong)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text('${d.soluong} × ${d.mon.tenmon}'),
-                              ),
-                              Text(tienViet(d.thanhtien)),
-                            ],
-                          ),
-                        ),
-                      if (widget.ghichu.isNotEmpty)
-                        Text('Ghi chú: ${widget.ghichu}'),
-                    ],
-                  ),
-                ),
-                const TheTrang(
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.check_circle, color: MauSac.xanh),
-                    title: Text('Tiền mặt khi nhận hàng'),
-                    subtitle: Text('COD · Chưa thanh toán'),
-                  ),
-                ),
-                TheTrang(
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          const Expanded(child: Text('Tiền món')),
-                          Text(tienViet(g.tienmon)),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          const Expanded(child: Text('Phí giao hàng')),
-                          Text(tienViet(g.quan!.phigiaohang)),
-                        ],
-                      ),
-                      const Divider(height: 28),
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Tổng thanh toán',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          Text(
-                            tienViet(g.tienmon + g.quan!.phigiaohang),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: MauSac.cam,
-                              fontSize: 20,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (_loi != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    ),
+                  FilledButton(
+                    onPressed: _danggui
+                        ? null
+                        : canXacNhanLai
+                        ? _chonTrenBanDo
+                        : _dat,
                     child: Text(
-                      _loi!,
-                      style: const TextStyle(color: Colors.red),
+                      _danggui
+                          ? 'Đang gửi đơn…'
+                          : canXacNhanLai
+                          ? 'Xác nhận lại điểm giao'
+                          : giao == null
+                          ? 'Đặt đơn'
+                          : 'Đặt đơn · ${tienViet(g.tienmon + giao.phigiaohang)}',
                     ),
                   ),
-                FilledButton(
-                  onPressed: _danggui ? null : _dat,
-                  child: Text(
-                    _danggui
-                        ? 'Đang gửi đơn…'
-                        : 'Đặt đơn · ${tienViet(g.tienmon + g.quan!.phigiaohang)}',
-                  ),
-                ),
-                const SizedBox(height: 30),
-              ],
+                  const SizedBox(height: 30),
+                ],
+              ),
             ),
           ),
         ),
